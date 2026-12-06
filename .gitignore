@@ -1,0 +1,11 @@
+*.tfstate*
+.terraform/
+*.tfplan
+tfplan
+destroy.tfplan
+.env
+*.pem
+*.key
+kubeconfig*
+*.dump
+backups/

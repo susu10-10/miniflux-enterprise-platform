@@ -1,0 +1,25 @@
+Detect hardcoded secrets.................................................Failed
+- hook id: betterleaks
+- exit code: 1
+
++ ○
+   ▾
+ betterleaks dev
+
+┌─generic-api-key──○
+│
+│ 1 │ api_key = "REDACTED"
+│   │            ^^^^^^^^
+│
+│ attributes:
+│   confidence ....... low
+│   git.message ...... 
+│   git.sha .......... 
+│   path ............. scratch-secret.txt
+│   resource ......... git.patch_content
+└○
+
+
+[90m11:11PM[0m [32mINF[0m [1mscanned ~53 bytes (53 bytes) in 201ms[0m
+[90m11:11PM[0m [33mWRN[0m [1mleaks found: 1[0m
+
