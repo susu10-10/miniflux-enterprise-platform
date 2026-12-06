@@ -33,7 +33,7 @@ Place files strictly in these directories (do not invent new top-level folders):
 ├── infrastructure/                 # Infrastructure as code
 │   ├── aws/
 │   ├── azure/
-│   ├── bootstrap/
+│   ├── bootstrap/                  # Remote state backends (NEVER destroy)
 │   └── modules/
 ├── kubernetes/                    # Kubernetes configurations
 │   ├── base/

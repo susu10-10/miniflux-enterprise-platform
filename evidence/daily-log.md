@@ -1,5 +1,5 @@
 # Daily log
 
-| Date | Card | What got done | PR | ADR timing (AI fluency) | Rejected from AI |
-|---|---|---|---|---|---|
-| 5-6 Dec | Day 1: repo foundation | Repo, layout, Betterleaks guard (SEC-000), branch protection (SEC-008), ADRs 001-006, charter, AGENTS.md, board | https://github.com/susu10-10/miniflux-enterprise-platform/pull/2 | ADR-001 without AI: __ min. ADR-002 with critique: __ min (estimate) | Claude said "single-node kind"; corrected to 1 control plane + 1 worker per the plan |
+| Date | What got done | PR | AI note |
+|---|---|---|---|
+| 5-6 Dec | Repo foundation: layout, secret guard, branch protection, ADRs 001-006, charter, board | #2 | Corrected Claude's "single-node kind" to match the plan |

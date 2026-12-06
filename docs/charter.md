@@ -52,7 +52,7 @@ If given a production environment on Monday, could you design it, secure it, ope
 
 ## Acceptance tracker
 
-[## Acceptance tracker: 61 items](acceptance-tracker.md)
+[Acceptance tracker: 61 items](acceptance-tracker.md)
 
 ## Top 5 Risks & Mitigations
 
