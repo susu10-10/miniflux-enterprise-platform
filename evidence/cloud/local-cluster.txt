@@ -1,0 +1,90 @@
+=== CAPTURED AT 2026-12-07T21:22:00Z ===
+
+=== WSL MEMORY ===
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       4.0Gi       251Mi        21Mi       3.8Gi       3.8Gi
+Swap:          4.0Gi       309Mi       3.7Gi
+
+8G was considered due to the limited resource on local pc
+
+=== SYSCTL INOTIFY LIMITS (POST WSL --SHUTDOWN) ===
+fs.inotify.max_user_watches = 524288
+fs.inotify.max_user_instances = 512
+
+=== KIND VERSION ===
+kind v0.33.0 go1.26.7 linux/amd64
+
+=== KUBECTL VERSION ===
+Client Version: v1.37.3
+Kustomize Version: v5.8.1
+Server Version: v1.36.4
+
+=== FULL DOWN-AND-UP REBUILD ===
+==> Checking Docker daemon...
+==> Deleting kind cluster 'miniflux'...
+==> Cluster 'miniflux' deleted.
+==> Checking Docker daemon...
+==> Verifying required manifests...
+==> Checking for existing kind cluster 'miniflux'...
+==> Creating kind cluster 'miniflux' from /home/suu/miniflux-ep/kubernetes/overlays/local/kind-config.yaml...
+==> Waiting for all nodes to report Ready (timeout: 180s)...
+node/miniflux-control-plane condition met
+node/miniflux-worker condition met
+==> Applying base namespaces from /home/suu/miniflux-ep/kubernetes/base/namespaces.yaml...
+namespace/miniflux created
+namespace/monitoring created
+namespace/security created
+
+==> Cluster 'miniflux' is up and ready.
+NAME                     STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                             CONTAINER-RUNTIME
+miniflux-control-plane   Ready    control-plane   27s   v1.36.4   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+miniflux-worker          Ready    <none>          14s   v1.36.4   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+NAME                 STATUS   AGE   LABELS
+default              Active   27s   kubernetes.io/metadata.name=default
+kube-node-lease      Active   27s   kubernetes.io/metadata.name=kube-node-lease
+kube-public          Active   27s   kubernetes.io/metadata.name=kube-public
+kube-system          Active   27s   kubernetes.io/metadata.name=kube-system
+local-path-storage   Active   22s   kubernetes.io/metadata.name=local-path-storage
+miniflux             Active   0s    kubernetes.io/metadata.name=miniflux,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted
+monitoring           Active   0s    kubernetes.io/metadata.name=monitoring,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce=privileged,pod-security.kubernetes.io/warn=restricted
+security             Active   0s    kubernetes.io/metadata.name=security,pod-security.kubernetes.io/enforce=privileged
+
+==> Elapsed time: 0m 36s (36s)
+
+=== NODES (-o wide) ===
+NAME                     STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                             CONTAINER-RUNTIME
+miniflux-control-plane   Ready    control-plane   27s   v1.36.4   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+miniflux-worker          Ready    <none>          14s   v1.36.4   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+=== NAMESPACES (--show-labels) ===
+NAME                 STATUS   AGE   LABELS
+default              Active   28s   kubernetes.io/metadata.name=default
+kube-node-lease      Active   28s   kubernetes.io/metadata.name=kube-node-lease
+kube-public          Active   28s   kubernetes.io/metadata.name=kube-public
+kube-system          Active   28s   kubernetes.io/metadata.name=kube-system
+local-path-storage   Active   23s   kubernetes.io/metadata.name=local-path-storage
+miniflux             Active   1s    kubernetes.io/metadata.name=miniflux,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted
+monitoring           Active   1s    kubernetes.io/metadata.name=monitoring,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce=privileged,pod-security.kubernetes.io/warn=restricted
+security             Active   1s    kubernetes.io/metadata.name=security,pod-security.kubernetes.io/enforce=privileged
+
+=== HELM REPO UPDATE ===
+Hang tight while we grab the latest from your chart repositories...
+...Successfully got an update from the "metrics-server" chart repository
+...Successfully got an update from the "external-secrets" chart repository
+...Successfully got an update from the "falcosecurity" chart repository
+...Successfully got an update from the "kyverno" chart repository
+...Successfully got an update from the "argo" chart repository
+...Successfully got an update from the "grafana" chart repository
+...Successfully got an update from the "prometheus-community" chart repository
+Update Complete. ⎈Happy Helming!⎈
+
+=== HELM REPO LIST ===
+NAME                	URL                                               
+argo                	https://argoproj.github.io/argo-helm              
+prometheus-community	https://prometheus-community.github.io/helm-charts
+grafana             	https://grafana.github.io/helm-charts             
+falcosecurity       	https://falcosecurity.github.io/charts            
+kyverno             	https://kyverno.github.io/kyverno/                
+external-secrets    	https://charts.external-secrets.io                
+metrics-server      	https://kubernetes-sigs.github.io/metrics-server/ 

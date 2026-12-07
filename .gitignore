@@ -9,3 +9,4 @@ destroy.tfplan
 kubeconfig*
 *.dump
 backups/
+.agents/
