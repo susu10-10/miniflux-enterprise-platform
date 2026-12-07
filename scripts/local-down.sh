@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # -----------------------------------------------------------------------------
-# local-down.sh — Tear down the local kind cluster cleanly.
+# local-down.sh Tear down the local kind cluster cleanly.
 # -----------------------------------------------------------------------------
 
 CLUSTER_NAME="miniflux"
