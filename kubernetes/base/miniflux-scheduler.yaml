@@ -9,7 +9,8 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/component: scheduler
-  strategy: {}
+  strategy:
+    type: Recreate
   template:
     metadata:
       labels:
@@ -25,6 +26,8 @@ spec:
           value: "1"
         - name: CREATE_ADMIN
           value: "1"
+        - name: RUN_MIGRATIONS
+          value: "0"
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
@@ -65,7 +68,6 @@ spec:
           seccompProfile:
             type: RuntimeDefault
           readOnlyRootFilesystem: true
-status: {}
 
 ---
 
