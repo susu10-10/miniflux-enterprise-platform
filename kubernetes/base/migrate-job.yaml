@@ -9,12 +9,12 @@ spec:
       - name: miniflux-migrate-db
         image: miniflux/miniflux:2.3.6
         args:
-        - migrate
+        - -migrate
         env:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: miniflux
+              name: miniflux-db
               key: DATABASE_URL
         securityContext:
           allowPrivilegeEscalation: false
@@ -32,6 +32,6 @@ spec:
           limits:
             memory: "512Mi"
             cpu: "500m"      
-    backoffLimit: 3
+        backoffLimit: 3
+        ttlSecondsAfterFinished: 600
     restartPolicy: OnFailure
-    ttlSecondsAfterFinished: 600

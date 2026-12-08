@@ -16,7 +16,7 @@ spec:
         app: miniflux
     spec:
       containers:
-      - image: miniflux:2.3.6
+      - image: miniflux/miniflux:2.3.6
         name: miniflux
         ports:
         - containerPort: 8000
@@ -40,7 +40,7 @@ spec:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: miniflux
+              name: miniflux-db
               key: DATABASE_URL
         - name: POSTGRES_PASSWORD
           valueFrom:
@@ -52,13 +52,23 @@ spec:
             secretKeyRef:
               name: miniflux-db
               key: POSTGRES_USER
+        - name: ADMIN_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: username
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: password
         livenessProbe:
           httpGet:
-            path: /healthcheck
+            path: /liveness
             port: 8000
         readinessProbe:
           httpGet:
-            path: /ready
+            path: /readiness
             port: 8000
         resources:
           requests:

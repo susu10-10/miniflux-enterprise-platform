@@ -77,7 +77,7 @@ spec:
             - miniflux
             - -d
             - miniflux
-        initialDelaySeconds: 30
+          initialDelaySeconds: 30
         resources:
           requests:
             memory: "256Mi"
@@ -85,9 +85,12 @@ spec:
           limits:
             memory: "512Mi"
             cpu: "500m"
+        volumeMount:
+        - name: data
+          mountPath: /var/lib/postgresql/data
   volumeClaimTemplates:
   - metadata:
-      name: www
+      name: data
     spec:
       accessModes: [ "ReadWriteOnce" ]
       resources:
