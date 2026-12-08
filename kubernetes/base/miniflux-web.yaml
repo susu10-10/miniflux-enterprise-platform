@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: miniflux
+  name: miniflux-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: miniflux
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: miniflux
+    spec:
+      containers:
+      - image: miniflux:2.3.6
+        name: miniflux
+        ports:
+        - containerPort: 8000
+        env:
+        - name: LISTEN_ADDR
+          value: 0.0.0.0:8000
+        - name: DISABLE_SCHEDULER_SERVICE
+          value: "1"
+        - name: METRICS_COLLECTOR
+          value: "1"
+        - name: METRICS_ALLOWED_NETWORKS
+          value: "10.0.0.0/8,127.0.0.1/8"
+        - name: BASE_URL
+          value: http://localhost:8080
+        - name: LOG_FORMAT
+          value: json
+        - name: CREATE_ADMIN
+          value: "1"
+        - name: RUN_MIGRATIONS
+          value: "0"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: miniflux
+              key: DATABASE_URL
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-db
+              key: POSTGRES_PASSWORD
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-db
+              key: POSTGRES_USER
+        livenessProbe:
+          httpGet:
+            path: /healthcheck
+            port: 8000
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65534
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: true
+status: {}
+
+---
+
+apiVersion: v1
+kind: Service
+metadata: 
+  name: miniflux-web
+spec:
+  selector:
+    app: miniflux
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http

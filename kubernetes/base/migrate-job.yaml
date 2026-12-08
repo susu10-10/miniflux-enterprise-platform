@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: miniflux-migrate
+spec:
+  template:
+    spec:
+      containers:
+      - name: miniflux-migrate-db
+        image: miniflux/miniflux:2.3.6
+        args:
+        - migrate
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: miniflux
+              key: DATABASE_URL
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: true
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"      
+    backoffLimit: 3
+    restartPolicy: OnFailure
+    ttlSecondsAfterFinished: 600
