@@ -3,14 +3,14 @@ kind: Service
 metadata:
   name: postgres
   labels:
-    app: postgres
+    app.kubernetes.io/name: postgres
 spec:
   ports:
   - port: 5432
     targetPort: 5432
   clusterIP: None
   selector:
-    app: postgres
+    app.kubernetes.io/name: postgres
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -19,14 +19,14 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: postgres # has to match .spec.template.metadata.labels
+      app.kubernetes.io/name: postgres # has to match .spec.template.metadata.labels
   serviceName: "postgres"
   replicas: 1 # by default is 1
   minReadySeconds: 10 # by default is 0
   template:
     metadata:
       labels:
-        app: postgres # has to match .spec.selector.matchLabels
+        app.kubernetes.io/name: postgres # has to match .spec.selector.matchLabels
     spec:
       securityContext:
         fsGroup: 70

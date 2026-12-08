@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: scheduler
+  name: miniflux-scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: scheduler
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: scheduler
+    spec:
+      containers:
+      - image: miniflux/miniflux:2.3.6
+        name: miniflux
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DISABLE_HTTP_SERVICE
+          value: "1"
+        - name: CREATE_ADMIN
+          value: "1"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-db
+              key: DATABASE_URL
+        - name: ADMIN_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: username
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: password
+        livenessProbe:
+          httpGet:
+            path: /liveness
+            port: 8000
+        readinessProbe:
+          httpGet:
+            path: /readiness
+            port: 8000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65534
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: true
+status: {}
+
+---
+
+apiVersion: v1
+kind: Service
+metadata: 
+  name: miniflux-web
+spec:
+  selector:
+    app: miniflux
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http
