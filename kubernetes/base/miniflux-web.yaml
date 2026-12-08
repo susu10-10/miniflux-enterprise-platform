@@ -21,10 +21,10 @@ spec:
       - image: miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
         name: miniflux
         ports:
-        - containerPort: 8000
+        - containerPort: 8080
         env:
         - name: LISTEN_ADDR
-          value: 0.0.0.0:8000
+          value: 0.0.0.0:8080
         - name: DISABLE_SCHEDULER_SERVICE
           value: "1"
         - name: METRICS_COLLECTOR
@@ -45,11 +45,11 @@ spec:
         livenessProbe:
           httpGet:
             path: /liveness
-            port: 8000
+            port: 8080
         readinessProbe:
           httpGet:
             path: /readiness
-            port: 8000
+            port: 8080
         resources:
           requests:
             memory: "256Mi"
@@ -77,9 +77,9 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: miniflux
-    app.kubernetes.io/component: app
+    app.kubernetes.io/component: web
   ports:
-  - port: 8000
-    targetPort: 8000
+  - port: 8080
+    targetPort: 8080
     protocol: TCP
     name: http
