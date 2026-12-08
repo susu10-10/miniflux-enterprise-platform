@@ -47,13 +47,13 @@ fi
 echo "==> Creating kind cluster '${CLUSTER_NAME}' from ${KIND_CONFIG}..."
 kind create cluster --name "${CLUSTER_NAME}" --config "${KIND_CONFIG}"
 
-# giving the cluster time to fully initalize
+# giving the cluster time to fully initialize
 echo "==> Waiting for all nodes to report Ready (timeout: ${READY_TIMEOUT})..."
 kubectl --context "kind-${CLUSTER_NAME}" wait \
   --for=condition=Ready nodes --all \
   --timeout="${READY_TIMEOUT}"
 
-# applying the namespace manifest configuratation
+# applying the namespace manifest configuration
 echo "==> Applying base namespaces from ${NAMESPACES_MANIFEST}..."
 kubectl --context "kind-${CLUSTER_NAME}" apply -f "${NAMESPACES_MANIFEST}"
 
