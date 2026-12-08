@@ -32,6 +32,6 @@ spec:
           limits:
             memory: "512Mi"
             cpu: "500m"      
-        backoffLimit: 3
-        ttlSecondsAfterFinished: 600
+      backoffLimit: 3
+      ttlSecondsAfterFinished: 600
     restartPolicy: OnFailure
