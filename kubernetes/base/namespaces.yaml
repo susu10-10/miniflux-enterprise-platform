@@ -25,6 +25,6 @@ kind: Namespace
 metadata:
   name: security
   labels:
-    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce: privileged # it is set to be privileged because Falco needs host access 
 
 
