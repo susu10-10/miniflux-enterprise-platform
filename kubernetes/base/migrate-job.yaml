@@ -10,6 +10,8 @@ spec:
       containers:
       - name: miniflux-migrate-db
         image: miniflux/miniflux:2.3.6
+        command:
+        - /usr/bin/miniflux
         args:
         - -migrate
         env:
