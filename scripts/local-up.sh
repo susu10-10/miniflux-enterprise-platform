@@ -111,3 +111,4 @@ echo "==> Elapsed time: ${MINUTES}m ${SECONDS_REM}s (${ELAPSED}s)"
 if (( ELAPSED >= MAX_SECONDS )); then
   echo "WARNING: Rebuild exceeded 5-minute target (${ELAPSED}s >= ${MAX_SECONDS}s)." >&2
 fi
+echo ""

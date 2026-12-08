@@ -14,8 +14,8 @@ Environment: Ubuntu WSL2 (Docker Engine 29.3.1)
 | Betterleaks | v1.10.1 | https://github.com/Betterleaks/betterleaks | sha256 ok |
 | pre-commit | 4.6.0 | https://pre-commit.com/#install | sha256 ok |
 | kustomize | v5.8.1 | https://kubectl.docs.kubernetes.io/installation/kustomize/ | sha256 ok |
-| postgres | 17.12-alpine | https://hub.docker.com/_/postgres | sha256 ok |
-| miniflux | 2.3.6 | https://github.com/miniflux/miniflux | sha256 ok |
+| postgres | 17.12-alpine | https://hub.docker.com/_/postgres | postgres@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0 |
+| miniflux | 2.3.6 | https://github.com/miniflux/miniflux | miniflux/miniflux@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf |
 
 
 
