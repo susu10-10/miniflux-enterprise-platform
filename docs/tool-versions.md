@@ -1,11 +1,4 @@
-# Tools used
-
-- Betterleaks v1.10.1
-- pre-commit 4.6.0
-- Kustomize Version: v5.8.1
-  
-
-# Local Platform Tool Versions
+# Platform Tool Versions
 
 Captured on: 2026-12-07T06:20:24Z
 Environment: Ubuntu WSL2 (Docker Engine 29.3.1)
@@ -18,6 +11,13 @@ Environment: Ubuntu WSL2 (Docker Engine 29.3.1)
 | k6 | k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64) | https://grafana.com/docs/k6/latest/set-up/install-k6/ | apt signed
 | trivy | 0.77.0 | https://trivy.dev/docs/latest/getting-started/installation/ |sha256:1583562f8b90ed2a071b99f0e5ffff6b57e4ceb6ca3e4796577b4e6a339eb74c|
 | jq | jq-1.7 | https://jqlang.org/download/ | apt signed
+| Betterleaks | v1.10.1 | https://github.com/Betterleaks/betterleaks | sha256 ok |
+| pre-commit | 4.6.0 | https://pre-commit.com/#install | sha256 ok |
+| kustomize | v5.8.1 | https://kubectl.docs.kubernetes.io/installation/kustomize/ | sha256 ok |
+| postgres | 17.12-alpine | https://hub.docker.com/_/postgres | sha256 ok |
+| miniflux | 2.3.6 | https://github.com/miniflux/miniflux | sha256 ok |
+
+
 
 ## Pinned Cluster Node Image
 
