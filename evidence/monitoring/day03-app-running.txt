@@ -1,0 +1,22 @@
+=== CAPTURED AT 2026-12-09T06:41:50Z ===
+
+=== PODS ===
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE              NOMINATED NODE   READINESS GATES
+miniflux-scheduler-5bbcfffdc-hpp9b   1/1     Running   0          9h    10.244.1.13   miniflux-worker   <none>           <none>
+miniflux-web-55655894cd-9m2xg        1/1     Running   0          9h    10.244.1.12   miniflux-worker   <none>           <none>
+miniflux-web-55655894cd-hjnxp        1/1     Running   0          9h    10.244.1.14   miniflux-worker   <none>           <none>
+postgres-0                           1/1     Running   0          9h    10.244.1.7    miniflux-worker   <none>           <none>
+
+=== PVC ===
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-5f53c70d-17d9-4010-b67f-3a4ceac8446c   2Gi        RWO            standard       <unset>                 9h
+
+=== HEALTHCHECK (via port-forward) ===
+OK
+
+=== METRICS (in-cluster pinned curl image) ===
+miniflux_broken_feeds 0
+miniflux_db_connections_idle 1
+miniflux_db_connections_in_use 0
+miniflux_db_connections_max_idle_closed 0
+miniflux_db_connections_max_idle_time_closed 0
