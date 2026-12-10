@@ -20,3 +20,14 @@ miniflux_db_connections_idle 1
 miniflux_db_connections_in_use 0
 miniflux_db_connections_max_idle_closed 0
 miniflux_db_connections_max_idle_time_closed 0
+
+kubectl -n miniflux wait --for=condition=complete job/miniflux-migrate --timeout=120s
+job.batch/miniflux-migrate condition met
+
+kubectl -n miniflux get pods -o wide
+NAME                                 READY   STATUS      RESTARTS   AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+miniflux-migrate-k9ct9               0/1     Completed   0          6m15s   10.244.1.17   miniflux-worker   <none>           <none>
+miniflux-scheduler-6d6cf89cb-mzrzl   1/1     Running     0          6m48s   10.244.1.16   miniflux-worker   <none>           <none>
+miniflux-web-55655894cd-9m2xg        1/1     Running     0          43h     10.244.1.12   miniflux-worker   <none>           <none>
+miniflux-web-55655894cd-hjnxp        1/1     Running     0          43h     10.244.1.14   miniflux-worker   <none>           <none>
+postgres-0                           1/1     Running     0          43h     10.244.1.7    miniflux-worker   <none>           <none>
