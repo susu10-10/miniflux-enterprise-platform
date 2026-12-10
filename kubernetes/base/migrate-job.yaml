@@ -2,14 +2,23 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: miniflux-migrate
+  labels:
+    app.kubernetes.io/name: miniflux
+    app.kubernetes.io/component: migrate
+    app.kubernetes.io/part-of: miniflux
 spec:
   backoffLimit: 3
   ttlSecondsAfterFinished: 600
   template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: miniflux
+        app.kubernetes.io/component: migrate
+        app.kubernetes.io/part-of: miniflux
     spec:
       containers:
       - name: miniflux-migrate-db
-        image: miniflux/miniflux:2.3.6
+        image: miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
         command:
         - /usr/bin/miniflux
         args:

@@ -38,6 +38,16 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 1
 fi
 
+# checks that kind and kubectl are installed before trying to build the cluster
+echo "==> Checking kind and kubectl..."
+for tool in kind kubectl; do
+  if ! command -v "${tool}" >/dev/null 2>&1; then
+    echo "ERROR: ${tool} is not installed. See docs/tool-versions.md and retry." >&2
+    exit 1
+  fi
+done
+
+
 # verifying the required manifest files are present
 echo "==> Verifying required manifests..."
 for manifest in "${KIND_CONFIG}" "${NAMESPACES_MANIFEST}"; do
