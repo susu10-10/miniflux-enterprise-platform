@@ -6,3 +6,5 @@ resources:
   - miniflux-web.yaml
   - miniflux-scheduler.yaml
   - migrate-job.yaml
+  - miniflux-pdb.yaml
+  - serviceaccounts.yaml
