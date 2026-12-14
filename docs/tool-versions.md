@@ -32,3 +32,4 @@ Environment: Ubuntu WSL2 (Docker Engine 29.3.1)
 | Chart name | installed version | app version|
 |---| ---| ---|
 | metrics-server | 3.14.0 | 0.9.0 |
+| kyverno | 3.10.0 | 1.20.0 |
