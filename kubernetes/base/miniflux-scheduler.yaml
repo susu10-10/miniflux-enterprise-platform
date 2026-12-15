@@ -19,6 +19,13 @@ spec:
         app.kubernetes.io/name: miniflux
         app.kubernetes.io/component: scheduler
     spec:       # No HTTP probe: DISABLE_HTTP_SERVICE=1 serves no HTTP;
+      automountServiceAccountToken: false
+      serviceAccountName: miniflux-scheduler-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - image: miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
         name: miniflux

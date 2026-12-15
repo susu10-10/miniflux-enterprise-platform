@@ -31,10 +31,14 @@ spec:
         app.kubernetes.io/name: postgres # has to match .spec.selector.matchLabels
     spec:
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
         fsGroup: 70
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 10
+      automountServiceAccountToken: false
+      serviceAccountName: postgres-sa
       containers:
       - name: postgres
         image: postgres:17.12-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
@@ -57,11 +61,10 @@ spec:
         - containerPort: 5432
         securityContext:
           allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
           capabilities:
             drop:
             - ALL
-          runAsNonRoot: true
-          runAsUser: 70
         readinessProbe:
           exec:
             command:
@@ -92,6 +95,15 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: data1
+          mountPath: /tmp
+        - name: data1
+          mountPath: /var/run/postgresql
+      volumes:
+      - name: data1
+        emptyDir: {}
+
+
   volumeClaimTemplates:
   - metadata:
       name: data

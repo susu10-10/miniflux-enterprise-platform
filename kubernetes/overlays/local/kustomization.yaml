@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: miniflux
 resources:
   - ../../base
+  - ../../policies
