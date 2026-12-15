@@ -16,6 +16,12 @@ spec:
         app.kubernetes.io/component: migrate
         app.kubernetes.io/part-of: miniflux
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+      serviceAccountName: miniflux-migrate-sa
       containers:
       - name: miniflux-migrate-db
         image: miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
@@ -34,9 +40,6 @@ spec:
           capabilities:
             drop:
             - ALL
-          runAsNonRoot: true
-          seccompProfile:
-            type: RuntimeDefault
           readOnlyRootFilesystem: true
         resources:
           requests:

@@ -17,6 +17,13 @@ spec:
         app.kubernetes.io/name: miniflux
         app.kubernetes.io/component: web
     spec:
+      automountServiceAccountToken: false
+      serviceAccountName: miniflux-web-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - image: miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
         name: miniflux
@@ -56,20 +63,16 @@ spec:
           periodSeconds: 10
         resources:
           requests:
-            memory: "256Mi"
-            cpu: "100m"
+            memory: "64Mi"
+            cpu: "50m"
           limits:
-            memory: "512Mi"
-            cpu: "500m"
+            memory: "256Mi"
+            cpu: "250m"
         securityContext:
-          runAsNonRoot: true
-          runAsUser: 65534
           allowPrivilegeEscalation: false
           capabilities:
             drop:
             - ALL
-          seccompProfile:
-            type: RuntimeDefault
           readOnlyRootFilesystem: true
 
 ---
