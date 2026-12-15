@@ -6,8 +6,8 @@ metadata:
     app.kubernetes.io/component: scheduler
   name: miniflux-scheduler
   annotations:
-    checkov.io/skip1: "CKV_K8S_8=Scheduler runs DISABLE_HTTP_SERVICE=1 (see docs/security-exceptions.md)"
-    checkov.io/skip2: "CKV_K8S_9=Scheduler runs DISABLE_HTTP_SERVICE=1 (see docs/security-exceptions.md)"
+    checkov.io/skip1: "CKV_K8S_8=Scheduler runs DISABLE_HTTP_SERVICE (see docs/security-exceptions.md)"
+    checkov.io/skip2: "CKV_K8S_9=Scheduler runs DISABLE_HTTP_SERVICE (see docs/security-exceptions.md)"
 spec:
   replicas: 1
   selector:
