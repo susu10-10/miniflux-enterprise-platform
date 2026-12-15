@@ -1,0 +1,227 @@
+name: Security CI Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ACTIONLINT_VERSION: "1.7.12"
+  BETTERLEAKS_VERSION: "1.10.1"
+  TRIVY_VERSION: "0.77.0"
+  SYFT_VERSION: "1.57.2"
+  TERRAFORM_VERSION: "1.15.8"
+  MINIFLUX_VERSION: "2.3.6"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install and verify actionlint
+        run: |
+          set -euo pipefail
+          ARCHIVE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          CHECKSUMS="actionlint_${ACTIONLINT_VERSION}_checksums.txt"
+          BASE_URL="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/${CHECKSUMS}"
+          grep " ${ARCHIVE}$" "${CHECKSUMS}" | sha256sum -c -
+          tar -xzf "${ARCHIVE}" actionlint
+          sudo install -m 0755 actionlint /usr/local/bin/actionlint
+          rm -f "${ARCHIVE}" "${CHECKSUMS}" actionlint
+
+      - name: Run actionlint on GitHub workflows
+        run: actionlint -color
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infrastructure/
+
+      - name: Validate all Terraform directories
+        run: |
+          set -euo pipefail
+          mapfile -t tf_dirs < <(find infrastructure -name '*.tf' -printf '%h\n' | sort -u)
+          if [[ "${#tf_dirs[@]}" -eq 0 ]]; then
+            echo "No Terraform files found under infrastructure/."
+            exit 0
+          fi
+          for dir in "${tf_dirs[@]}"; do
+            echo "==> Validating ${dir}"
+            (cd "${dir}" && terraform init -backend=false -input=false && terraform validate)
+          done
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install and verify Betterleaks
+        run: |
+          set -euo pipefail
+          ARCHIVE="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          BASE_URL="https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/checksums.txt"
+          grep " ${ARCHIVE}$" checksums.txt | sha256sum -c -
+          tar -xzf "${ARCHIVE}" betterleaks
+          sudo install -m 0755 betterleaks /usr/local/bin/betterleaks
+          rm -f "${ARCHIVE}" checksums.txt betterleaks
+
+      - name: Scan full Git history for secrets
+        run: betterleaks git --verbose --redact .
+
+  sast:
+    name: SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Semgrep
+        run: python3 -m pip install --quiet semgrep
+
+      - name: Run Semgrep on repo-owned code
+        run: |
+          semgrep scan \
+            --config p/github-actions \
+            --config p/kubernetes \
+            --severity ERROR \
+            --error \
+            --metrics=off \
+            scripts/ .github/workflows/ kubernetes/ disaster-recovery/
+
+  iac:
+    name: IaC
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install and verify Trivy
+        run: |
+          set -euo pipefail
+          ARCHIVE="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          CHECKSUMS="trivy_${TRIVY_VERSION}_checksums.txt"
+          BASE_URL="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/${CHECKSUMS}"
+          grep " ${ARCHIVE}$" "${CHECKSUMS}" | sha256sum -c -
+          tar -xzf "${ARCHIVE}" trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+          rm -f "${ARCHIVE}" "${CHECKSUMS}" trivy
+
+      - name: Run Trivy config scan (HIGH and CRITICAL)
+        run: |
+          set -euo pipefail
+          for target in infrastructure/ kubernetes/; do
+            echo "==> Trivy config scanning ${target}"
+            trivy config --exit-code 1 --severity HIGH,CRITICAL "${target}"
+          done
+          if [[ -d testing/fixtures ]]; then
+            echo "==> Trivy config scanning testing/fixtures/"
+            trivy config --exit-code 1 --severity HIGH,CRITICAL testing/fixtures/
+          fi
+
+      - name: Install Checkov
+        run: python3 -m pip install --quiet checkov
+
+      - name: Run Checkov on Terraform and Kubernetes manifests
+        run: |
+          set -euo pipefail
+          checkov -d infrastructure/ --framework terraform --compact --quiet
+          # Exceptions documented in docs/security-exceptions.md (CKV_K8S_21 Kustomize namespace,
+          # CKV_K8S_40 postgres UID 70, CKV_K8S_35 local secretKeyRef until Weeks 2-3 ESO).
+          # CKV_K8S_8 / CKV_K8S_9 stay enabled globally and are skipped only on miniflux-scheduler.
+          checkov -d kubernetes/ --framework kubernetes --compact --quiet \
+            --skip-check CKV_K8S_21,CKV_K8S_40,CKV_K8S_35
+          if [[ -d testing/fixtures ]]; then
+            checkov -d testing/fixtures/ --framework terraform kubernetes --compact --quiet
+          fi
+
+  image:
+    name: Image Build and Scan
+    needs: [iac]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Clone upstream Miniflux at pinned tag
+        run: |
+          git clone --depth 1 --branch "${MINIFLUX_VERSION}" \
+            https://github.com/miniflux/v2.git miniflux-src
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build Miniflux distroless image from pinned source
+        run: |
+          docker build \
+            -f miniflux-src/packaging/docker/distroless/Dockerfile \
+            -t "miniflux-local:${MINIFLUX_VERSION}" \
+            miniflux-src/
+
+      - name: Install and verify Trivy
+        run: |
+          set -euo pipefail
+          ARCHIVE="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          CHECKSUMS="trivy_${TRIVY_VERSION}_checksums.txt"
+          BASE_URL="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/${CHECKSUMS}"
+          grep " ${ARCHIVE}$" "${CHECKSUMS}" | sha256sum -c -
+          tar -xzf "${ARCHIVE}" trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+          rm -f "${ARCHIVE}" "${CHECKSUMS}" trivy
+
+      - name: Scan built image for fixable CRITICAL CVEs
+        run: |
+          trivy image \
+            --exit-code 1 \
+            --severity CRITICAL \
+            --ignore-unfixed \
+            "miniflux-local:${MINIFLUX_VERSION}"
+
+      - name: Install and verify Syft
+        run: |
+          set -euo pipefail
+          ARCHIVE="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          CHECKSUMS="syft_${SYFT_VERSION}_checksums.txt"
+          BASE_URL="https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/${CHECKSUMS}"
+          grep " ${ARCHIVE}$" "${CHECKSUMS}" | sha256sum -c -
+          tar -xzf "${ARCHIVE}" syft
+          sudo install -m 0755 syft /usr/local/bin/syft
+          rm -f "${ARCHIVE}" "${CHECKSUMS}" syft
+
+      - name: Generate SPDX JSON SBOM
+        run: |
+          syft "docker:miniflux-local:${MINIFLUX_VERSION}" \
+            -o "spdx-json=miniflux-${MINIFLUX_VERSION}.spdx.json"
+          ls -lh "miniflux-${MINIFLUX_VERSION}.spdx.json"
+
+      - name: Upload SPDX SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: miniflux-${{ env.MINIFLUX_VERSION }}-sbom
+          path: miniflux-${{ env.MINIFLUX_VERSION }}.spdx.json
+          retention-days: 15
