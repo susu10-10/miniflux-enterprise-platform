@@ -150,10 +150,11 @@ jobs:
         run: |
           set -euo pipefail
           checkov -d infrastructure/ --framework terraform --compact --quiet
-          # Kustomize overlays inject metadata.namespace: miniflux (CKV_K8S_21) and
-          # postgres:17-alpine runs as UID/GID 70 (CKV_K8S_40).
+          # Exceptions documented in docs/security-exceptions.md (CKV_K8S_21 Kustomize namespace,
+          # CKV_K8S_40 postgres UID 70, CKV_K8S_35 local secretKeyRef until Weeks 2-3 ESO).
+          # CKV_K8S_8 / CKV_K8S_9 stay enabled globally and are skipped only on miniflux-scheduler.
           checkov -d kubernetes/ --framework kubernetes --compact --quiet \
-            --skip-check CKV_K8S_21,CKV_K8S_40
+            --skip-check CKV_K8S_21,CKV_K8S_40,CKV_K8S_35
           if [[ -d testing/fixtures ]]; then
             checkov -d testing/fixtures/ --framework terraform kubernetes --compact --quiet
           fi
