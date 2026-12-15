@@ -7,7 +7,7 @@ Defines the security and quality gates enforced by `.github/workflows/ci.yml` be
 - **Triggers:** `pull_request` (all branches targeting `main`) and `push` to `main`.
 - **Top-level permissions:** `contents: read` (no job requests write scopes).
 - **Supply-chain controls:**
-  - Every third-party GitHub Action is pinned to a full 40-character commit SHA with its release tag in a comment (ADR-007).
+  - Every third-party GitHub Action is pinned to a full 40-character commit SHA with its release tag in a comment.
   - Security CLIs (`actionlint`, `betterleaks`, `trivy`, `syft`) are downloaded at pinned release versions and verified against official SHA-256 checksums instead of unverified third-party wrapper actions.
   - Dependabot checks `github-actions` weekly to keep pinned SHAs current.
 
