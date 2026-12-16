@@ -29,7 +29,15 @@ Environment: Ubuntu WSL2 (Docker Engine 29.3.1)
 
 ## Helm tool version
 
-| Chart name | installed version | app version|
+| Chart name | installed version | app version |
 |---| ---| ---|
 | metrics-server | 3.14.0 | 0.9.0 |
 | kyverno | 3.10.0 | 1.20.0 |
+| falco | 9.2.2 | 0.45.2 |
+| kube-prometheus-stack | 94.5.0 | 0.95.2 |
+| loki | 7.7.0 | 3.6.20 |
+| alloy | 1.16.0 | 1.22.0 |
+
+
+
+

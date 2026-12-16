@@ -1,0 +1,52 @@
+# Local kind values for prometheus-community/kube-prometheus-stack (chart 94.5.0)
+# Sized lean for a single-laptop WSL2 cluster (~3.8 GiB free RAM).
+
+alertmanager:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Keep 2 days locally to bound disk/memory usage on kind.
+    retention: 2d
+    # CRITICAL: allow Prometheus to discover ServiceMonitors outside Helm release labels.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorNamespaceSelector: {}
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+grafana:
+  # Admin credentials are read from an out-of-band Kubernetes Secret (never committed to Git).
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # Pre-wire Loki as a Grafana datasource so logs are immediately queryable in Explore & dashboards.
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      isDefault: false
+
+# Disable control-plane scrapers that are unreachable or noisy on kind.
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
