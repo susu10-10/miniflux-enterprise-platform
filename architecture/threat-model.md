@@ -41,11 +41,11 @@ flowchart LR
 
 | Rank | Threat | Control | Evidence file |
 |--- | --- | --- | --- |
-| 1 | unrestricted east-west/egress traffic (lateral movement & data exfiltration) | Network Policies, default deny all, and then allow only necessary traffic | sec-002-netpol-matrix.md |
-| 2 | Privilege Escalation | rbac polices | sec-003-rbac-can-i.md |
-| 3 | Insecure Image Management | kyverno policies; helps to prevent memory creep, immutable tags | sec-004-kyverno-deny.md |
-| 4 | API Key Exposure | pre-commit hooks to prevent leaked api keys | sec-000-pre-commit-blocks.md |
-| 5 | Vulnerable Configurations  | Trivy to prevent vulnerabilities in configurations  | sec-005-trivy-config.txt |
+| 1 | unrestricted east-west/egress traffic (lateral movement & data exfiltration) | Network Policies, default deny all, and then allow only necessary traffic | SEC-002-netpol-matrix.md |
+| 2 | Privilege Escalation | rbac polices | SEC-003-rbac-can-i.md |
+| 3 | Insecure Image Management | kyverno policies; helps to prevent memory creep, immutable tags | SEC-004-kyverno-deny.md |
+| 4 | API Key Exposure | pre-commit hooks to prevent leaked api keys | SEC-000-pre-commit-blocks.md |
+| 5 | Vulnerable Configurations  | Trivy to prevent vulnerabilities in configurations  | SEC-005-trivy-config.txt |
 
 
 ## Known Gaps
@@ -53,4 +53,5 @@ flowchart LR
 - miniflux-scheduler does not have any http liveness/readiness probe
 - local sslmode=disable is a security bypass to test the working application but will be enable in RDS/Azure
 - image signing
-Trivy image scanning
+- Trivy image scanning
+- Centralized audit & runtime log retention (Repudiation — planned with Loki / CloudTrail / Activity Log).

@@ -36,8 +36,8 @@ Each phase ends with a gate check
 
 | Gate | Date | What must be working | Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 1. Local platform** | Sat 12 Dec | Miniflux + PostgreSQL on kind, backup restored, security baseline enforced, CI security pipeline failing on bad input, metrics scraped, k6 smoke result | Not started |
-| **Phase 2. AWS** | Sat 19 Dec | Terraform VPC + EKS + ECR + RDS, OIDC, Pod Identity, signed image admitted, unsigned rejected, Argo CD promotion, clean teardown, cost reconciled | Not started |
+| **Phase 1. Local platform** | Sat 12 Dec | Miniflux + PostgreSQL on kind, backup restored, security baseline enforced, CI security pipeline failing on bad input, metrics scraped, k6 smoke result | Passed |
+| **Phase 2. AWS** | Sat 19 Dec | Terraform VPC + EKS + ECR + RDS, OIDC, Pod Identity, signed image admitted, unsigned rejected, Argo CD promotion, clean teardown, cost reconciled | started |
 | **Phase 3. Azure** | Sat 26 Dec | Terraform VNet + AKS + ACR + PostgreSQL, Entra federation, Workload Identity, Key Vault, Azure Policy blocking, Azure DevOps mirror pipeline, clean teardown | Not started |
 | **Phase 4. Security + performance** | Tue 29 Dec | 5 security tests and k6/HPA report with evidence | Not started |
 | **Phase 5. Recovery + operations + leadership** | Sat 2 Jan | Rollback, DB restore with RTO/RPO, 3 incidents with postmortems, governance pack, leadership pack | Not started |

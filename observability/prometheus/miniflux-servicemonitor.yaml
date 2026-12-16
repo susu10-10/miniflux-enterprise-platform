@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: miniflux-web
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: miniflux
+    app.kubernetes.io/component: web
+spec:
+  namespaceSelector:
+    matchNames:
+      - miniflux
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: miniflux
+      app.kubernetes.io/component: web
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

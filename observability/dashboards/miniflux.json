@@ -1,0 +1,119 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Feeds by Status & Broken Feeds",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "max by (status) (miniflux_feeds)",
+          "legendFormat": "feeds ({{status}})",
+          "refId": "A"
+        },
+        {
+          "expr": "max(miniflux_broken_feeds)",
+          "legendFormat": "broken_feeds",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Entries Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "max by (status) (miniflux_entries)",
+          "legendFormat": "entries ({{status}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Miniflux Web Pod CPU & Memory vs Limits",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"miniflux\", pod=~\"miniflux-web-.*\", container=\"miniflux\"})",
+          "legendFormat": "mem used ({{pod}})",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (pod) (kube_pod_container_resource_limits{namespace=\"miniflux\", pod=~\"miniflux-web-.*\", container=\"miniflux\", resource=\"memory\"})",
+          "legendFormat": "mem limit ({{pod}})",
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"miniflux\", pod=~\"miniflux-web-.*\", container=\"miniflux\"}[5m]))",
+          "legendFormat": "cpu cores ({{pod}})",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pod Restarts (miniflux namespace)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"miniflux\"})",
+          "legendFormat": "{{pod}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "PostgreSQL Pod Memory (postgres-0)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"miniflux\", pod=\"postgres-0\", container=\"postgres\"})",
+          "legendFormat": "postgres-0 memory",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(kube_pod_container_resource_limits{namespace=\"miniflux\", pod=\"postgres-0\", container=\"postgres\", resource=\"memory\"})",
+          "legendFormat": "postgres-0 limit",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Miniflux Error Logs (Loki)",
+      "type": "logs",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "expr": "{namespace=\"miniflux\"} | json | level=~\"ERROR|WARN\"",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["miniflux", "platform"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Miniflux Platform Overview",
+  "uid": "miniflux-platform-overview"
+}
