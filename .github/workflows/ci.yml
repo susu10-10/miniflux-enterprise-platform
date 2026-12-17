@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   ACTIONLINT_VERSION: "1.7.12"
@@ -20,6 +20,7 @@ env:
   SYFT_VERSION: "1.57.2"
   TERRAFORM_VERSION: "1.15.8"
   MINIFLUX_VERSION: "2.3.6"
+  MINIFLUX_COMMIT_SHA: "a5ff7e7430ac37b1586fc1497ce640cf74ac258c"
 
 jobs:
   lint:
@@ -28,6 +29,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install and verify actionlint
         run: |
@@ -75,6 +78,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install and verify Betterleaks
         run: |
@@ -97,9 +101,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Install Semgrep
-        run: python3 -m pip install --quiet semgrep
+      - name: Install hash-verified Semgrep
+        run: python3 -m pip install --quiet --require-hashes -r security/sast/requirements-semgrep.txt
 
       - name: Run Semgrep on repo-owned code
         run: |
@@ -117,6 +123,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install and verify Trivy
         run: |
@@ -143,8 +151,8 @@ jobs:
             trivy config --exit-code 1 --severity HIGH,CRITICAL testing/fixtures/
           fi
 
-      - name: Install Checkov
-        run: python3 -m pip install --quiet checkov
+      - name: Install hash-verified Checkov
+        run: python3 -m pip install --quiet --require-hashes -r security/scanning/requirements-checkov.txt
 
       - name: Run Checkov on Terraform and Kubernetes manifests
         run: |
@@ -164,10 +172,16 @@ jobs:
     needs: [iac]
     runs-on: ubuntu-24.04
     steps:
-      - name: Clone upstream Miniflux at pinned tag
+      - name: Clone upstream Miniflux at pinned tag and verify commit SHA
         run: |
+          set -euo pipefail
           git clone --depth 1 --branch "${MINIFLUX_VERSION}" \
             https://github.com/miniflux/v2.git miniflux-src
+          ACTUAL_SHA="$(git -C miniflux-src rev-parse HEAD)"
+          if [[ "${ACTUAL_SHA}" != "${MINIFLUX_COMMIT_SHA}" ]]; then
+            echo "ERROR: Miniflux ${MINIFLUX_VERSION} resolved to ${ACTUAL_SHA}, expected ${MINIFLUX_COMMIT_SHA}" >&2
+            exit 1
+          fi
 
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
