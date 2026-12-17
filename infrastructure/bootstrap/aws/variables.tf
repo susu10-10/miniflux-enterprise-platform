@@ -21,10 +21,32 @@ variable "github_org" {
   default     = "susu10-10"
 }
 
+variable "github_org_id" {
+  description = "Immutable numeric GitHub owner/organization ID used in GitHub OIDC sub claims (since 15 Jul 2026)."
+  type        = string
+  default     = "75139663"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_org_id))
+    error_message = "github_org_id must contain digits only."
+  }
+}
+
 variable "github_repo" {
   description = "GitHub repository name allowed to authenticate via OIDC."
   type        = string
   default     = "miniflux-enterprise-platform"
+}
+
+variable "github_repo_id" {
+  description = "Immutable numeric GitHub repository ID used in GitHub OIDC sub claims (since 15 Jul 2026)."
+  type        = string
+  default     = "1484909880"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repo_id))
+    error_message = "github_repo_id must contain digits only."
+  }
 }
 
 variable "github_apply_environment" {

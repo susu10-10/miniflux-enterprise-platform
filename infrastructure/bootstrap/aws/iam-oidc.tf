@@ -9,6 +9,12 @@
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
+locals {
+  # Matches GitHub's immutable OIDC subject format (use_immutable_subject = true)
+  # verified via: gh api repos/<org>/<repo>/actions/oidc/customization/sub
+  github_oidc_sub_prefix = "repo:${var.github_org}@${var.github_org_id}/${var.github_repo}@${var.github_repo_id}"
+}
+
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
@@ -208,7 +214,7 @@ data "aws_iam_policy_document" "gha_plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_org}/${var.github_repo}:pull_request"]
+      values   = ["${local.github_oidc_sub_prefix}:pull_request"]
     }
   }
 }
@@ -313,7 +319,7 @@ data "aws_iam_policy_document" "gha_apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_org}/${var.github_repo}:environment:${var.github_apply_environment}"]
+      values   = ["${local.github_oidc_sub_prefix}:environment:${var.github_apply_environment}"]
     }
   }
 }
