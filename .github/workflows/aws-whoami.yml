@@ -1,0 +1,59 @@
+name: AWS OIDC Whoami
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_negative_test:
+        description: "Run unscoped negative test (no environment: dev — expected to fail OIDC assume)"
+        type: boolean
+        default: false
+      negative_role_arn:
+        description: "Target gha-apply role ARN for negative test only (leave blank for positive dev run)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  whoami-dev:
+    name: Assume gha-apply (environment dev)
+    if: ${{ !inputs.run_negative_test }}
+    runs-on: ubuntu-24.04
+    environment: dev
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-whoami-dev
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Verify assumed IAM role (account ID masked in public logs)
+        run: |
+          set -euo pipefail
+          IDENTITY_JSON="$(aws sts get-caller-identity --output json)"
+          ACCOUNT_ID="$(jq -r '.Account' <<<"${IDENTITY_JSON}")"
+          echo "::add-mask::${ACCOUNT_ID}"
+          jq --arg acct "${ACCOUNT_ID}" \
+            '{Account: "<REDACTED>", Arn: (.Arn | gsub($acct; "<REDACTED>")), UserId: .UserId}' \
+            <<<"${IDENTITY_JSON}"
+
+  whoami-negative:
+    name: Negative Test (no environment — must fail)
+    if: ${{ inputs.run_negative_test }}
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Attempt gha-apply assumption without dev environment (expected to fail)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ inputs.negative_role_arn }}
+          role-session-name: gha-whoami-negative
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
