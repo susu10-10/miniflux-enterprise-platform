@@ -1,5 +1,26 @@
 # Multi-Cloud GitOps Platform (Miniflux + PostgreSQL)
 
+<!-- Build, Security & Repo Health -->
+[![Security CI](https://github.com/susu10-10/miniflux-enterprise-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/susu10-10/miniflux-enterprise-platform/actions/workflows/ci.yml)
+[![AWS OIDC](https://github.com/susu10-10/miniflux-enterprise-platform/actions/workflows/aws-whoami.yml/badge.svg)](https://github.com/susu10-10/miniflux-enterprise-platform/actions/workflows/aws-whoami.yml)
+[![License](https://img.shields.io/github/license/susu10-10/miniflux-enterprise-platform)](LICENSE)
+[![Open Issues](https://img.shields.io/github/issues/susu10-10/miniflux-enterprise-platform)](https://github.com/susu10-10/miniflux-enterprise-platform/issues)
+[![Latest Release](https://img.shields.io/github/v/release/susu10-10/miniflux-enterprise-platform?include_prereleases&label=Release)](https://github.com/susu10-10/miniflux-enterprise-platform/releases)
+
+<!-- Live Phase Milestone Progress -->
+[![Phase 1: Local](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/1?label=Phase%201%20Local&color=brightgreen)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/1)
+[![Phase 2: AWS](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/2?label=Phase%202%20AWS&color=FF9900)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/2)
+[![Phase 3: Azure](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/3?label=Phase%203%20Azure&color=0078D4)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/3)
+[![Phase 4: Sec & Perf](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/4?label=Phase%204%20Sec%2BPerf&color=purple)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/4)
+[![Phase 5: DR & Ops](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/5?label=Phase%205%20DR%2BOps&color=teal)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/5)
+[![Phase 6: Release](https://img.shields.io/github/milestones/progress-percent/susu10-10/miniflux-enterprise-platform/6?label=Phase%206%20Release&color=blue)](https://github.com/susu10-10/miniflux-enterprise-platform/milestone/6)
+
+<!-- Platform Stack -->
+![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.10-844FBA?logo=terraform&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-1.36-326CE5?logo=kubernetes&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-EKS%20%7C%20RDS%20%7C%20ECR-232F3E?logo=amazonwebservices&logoColor=white)
+![Azure](https://img.shields.io/badge/Azure-AKS%20%7C%20ACR%20%7C%20KeyVault-0078D4?logo=microsoftazure&logoColor=white)
+
 ## What This Is
 
 This project is a security team’s CVE and advisory feed reader built on Miniflux and PostgreSQL. It is been built on to run on both AWS and Azure using one shared deployment and supply-chain security standard (see [Project Charter](docs/charter.md) and [Architecture Decision Records](architecture/adr/)).
