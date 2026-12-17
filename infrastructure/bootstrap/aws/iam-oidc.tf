@@ -1,10 +1,9 @@
 # -----------------------------------------------------------------------------
 # GitHub Actions OIDC Identity Provider & Keyless CI Roles
 #
-# AI-OFF CHECKPOINT:
-#   Both trust policies below (gha_plan_trust and gha_apply_trust) intentionally
-#   start with fail-closed Deny placeholders. Author both trust policies AI-off
-#   before running terraform plan, then run the AI red-team review!
+# Both OIDC trust policies (gha_plan_trust and gha_apply_trust) were authored
+# AI-off with exact StringEquals matching on aud and sub, and red-teamed.
+# CI roles live under /ci/ (isolated from workload roles under /miniflux/).
 # -----------------------------------------------------------------------------
 
 data "aws_caller_identity" "current" {}
@@ -154,7 +153,27 @@ data "aws_iam_policy_document" "miniflux_permissions_boundary" {
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/miniflux/miniflux-permissions-boundary",
-      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/miniflux/gha-apply",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/*",
+    ]
+  }
+
+  statement {
+    sid    = "DenyCiRoleMutation"
+    effect = "Deny"
+    actions = [
+      "iam:AttachRolePolicy",
+      "iam:DeleteRole",
+      "iam:DeleteRolePermissionsBoundary",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePermissionsBoundary",
+      "iam:PutRolePolicy",
+      "iam:UpdateAssumeRolePolicy",
+      "iam:UpdateRole",
+      "iam:UpdateRoleDescription",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/*",
     ]
   }
 }
@@ -166,14 +185,7 @@ resource "aws_iam_policy" "miniflux_permissions_boundary" {
   policy      = data.aws_iam_policy_document.miniflux_permissions_boundary.json
 }
 
-# --- AI-OFF TODO #1: gha-plan Trust Policy -----------------------------------
-# Replace the fail-closed Deny placeholder below with your AI-off trust policy:
-#   - effect:      "Allow"
-#   - principals:  type = "Federated", identifiers = [aws_iam_openid_connect_provider.github.arn]
-#   - actions:     ["sts:AssumeRoleWithWebIdentity"]
-#   - condition 1: StringEquals on "token.actions.githubusercontent.com:aud" == ["sts.amazonaws.com"]
-#   - condition 2: StringEquals on "token.actions.githubusercontent.com:sub" == ["repo:${var.github_org}/${var.github_repo}:pull_request"]
-# Why StringEquals (not StringLike with *)? A trailing wildcard can match unintended repos/refs.
+# --- gha-plan Trust Policy (authored AI-off; exact StringEquals on aud/sub) --
 
 data "aws_iam_policy_document" "gha_plan_trust" {
   statement {
@@ -203,7 +215,7 @@ data "aws_iam_policy_document" "gha_plan_trust" {
 
 resource "aws_iam_role" "gha_plan" {
   name                 = "gha-plan"
-  path                 = "/miniflux/"
+  path                 = "/ci/"
   description          = "GitHub Actions OIDC role for read-only Terraform plans on pull requests."
   max_session_duration = 3600
   assume_role_policy   = data.aws_iam_policy_document.gha_plan_trust.json
@@ -278,13 +290,7 @@ resource "aws_iam_role_policy" "gha_plan_state_lock" {
   policy = data.aws_iam_policy_document.gha_plan_state_lock.json
 }
 
-# --- AI-OFF TODO #2: gha-apply Trust Policy ----------------------------------
-# Replace the fail-closed Deny placeholder below with your AI-off trust policy:
-#   - effect:      "Allow"
-#   - principals:  type = "Federated", identifiers = [aws_iam_openid_connect_provider.github.arn]
-#   - actions:     ["sts:AssumeRoleWithWebIdentity"]
-#   - condition 1: StringEquals on "token.actions.githubusercontent.com:aud" == ["sts.amazonaws.com"]
-#   - condition 2: StringEquals on "token.actions.githubusercontent.com:sub" == ["repo:${var.github_org}/${var.github_repo}:environment:${var.github_apply_environment}"]
+# --- gha-apply Trust Policy (authored AI-off; exact StringEquals on aud/sub) -
 
 data "aws_iam_policy_document" "gha_apply_trust" {
   statement {
@@ -314,7 +320,7 @@ data "aws_iam_policy_document" "gha_apply_trust" {
 
 resource "aws_iam_role" "gha_apply" {
   name                 = "gha-apply"
-  path                 = "/miniflux/"
+  path                 = "/ci/"
   description          = "GitHub Actions OIDC role for bounded Terraform apply in the dev environment (tightened 31 Dec via IAM Access Analyzer)."
   max_session_duration = 3600
   permissions_boundary = aws_iam_policy.miniflux_permissions_boundary.arn
@@ -382,10 +388,14 @@ data "aws_iam_policy_document" "gha_apply_bounded" {
   }
 
   statement {
-    sid    = "CreateScopedMinifluxRolesWithBoundary"
+    sid    = "ManageScopedMinifluxRolesWithBoundary"
     effect = "Allow"
     actions = [
+      "iam:AttachRolePolicy",
       "iam:CreateRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePolicy",
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/miniflux/*",
@@ -401,18 +411,14 @@ data "aws_iam_policy_document" "gha_apply_bounded" {
     sid    = "ManageScopedMinifluxIamResources"
     effect = "Allow"
     actions = [
-      "iam:AttachRolePolicy",
       "iam:CreatePolicy",
       "iam:CreatePolicyVersion",
       "iam:DeletePolicy",
       "iam:DeletePolicyVersion",
       "iam:DeleteRole",
-      "iam:DeleteRolePolicy",
-      "iam:DetachRolePolicy",
       "iam:Get*",
       "iam:List*",
       "iam:PassRole",
-      "iam:PutRolePolicy",
       "iam:Tag*",
       "iam:Untag*",
       "iam:UpdateAssumeRolePolicy",
@@ -422,6 +428,26 @@ data "aws_iam_policy_document" "gha_apply_bounded" {
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/miniflux/*",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/miniflux/*",
+    ]
+  }
+
+  statement {
+    sid    = "DenyCiRoleMutation"
+    effect = "Deny"
+    actions = [
+      "iam:AttachRolePolicy",
+      "iam:DeleteRole",
+      "iam:DeleteRolePermissionsBoundary",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePermissionsBoundary",
+      "iam:PutRolePolicy",
+      "iam:UpdateAssumeRolePolicy",
+      "iam:UpdateRole",
+      "iam:UpdateRoleDescription",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/*",
     ]
   }
 

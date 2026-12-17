@@ -6,3 +6,17 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(ci)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/bootstrap/aws"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/modules/tags"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
