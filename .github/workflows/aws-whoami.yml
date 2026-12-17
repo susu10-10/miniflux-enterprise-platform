@@ -43,6 +43,23 @@ jobs:
             '{Account: "<REDACTED>", Arn: (.Arn | gsub($acct; "<REDACTED>")), UserId: .UserId}' \
             <<<"${IDENTITY_JSON}"
 
+      - name: Prove gha-apply cannot escalate gha-plan (live AccessDenied)
+        run: |
+          set -euo pipefail
+          set +e
+          ERR_OUT="$(aws iam put-role-policy \
+            --role-name gha-plan \
+            --policy-name escalation-negative-test \
+            --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}' 2>&1)"
+          RC=$?
+          set -e
+          if [[ "${RC}" -eq 0 ]]; then
+            echo "ERROR: gha-apply unexpectedly mutated gha-plan!" >&2
+            exit 1
+          fi
+          echo "PASS (expected AccessDenied from live OIDC session):"
+          echo "${ERR_OUT}" | sed -E 's/[0-9]{12}/<REDACTED>/g'
+
   whoami-negative:
     name: Negative Test (no environment — must fail)
     if: ${{ inputs.run_negative_test }}

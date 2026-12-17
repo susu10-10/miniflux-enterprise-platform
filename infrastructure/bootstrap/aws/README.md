@@ -7,9 +7,9 @@
 
 1. **S3 Terraform State Bucket (`miniflux-ep-tfstate-susu10-10`):** Versioning enabled, SSE-S3 (`AES256`) encryption, Block Public Access on, BucketOwnerEnforced, deny-non-TLS bucket policy, and 30-day noncurrent version expiry. Native S3 locking (`use_lockfile = true`) removes the need for DynamoDB.
 2. **GitHub Actions OIDC Provider:** Trusts `https://token.actions.githubusercontent.com` (`aud = sts.amazonaws.com`).
-3. **IAM Roles & Permissions Boundary (`/miniflux/` path):**
-   - `gha-plan`: ReadOnly + S3 state read + `.tflock` lockfile access (scoped to `pull_request`).
-   - `gha-apply`: Bounded Week 2 apply permissions with `miniflux-permissions-boundary` blocking IAM user creation and AWS Organizations/Control Tower (scoped to `environment:dev`, tightened on 31 Dec via IAM Access Analyzer).
+3. **IAM Roles & Permissions Boundary (`/ci/` for CI roles; `/miniflux/` for platform workload roles):**
+   - `gha-plan` (`/ci/gha-plan`): ReadOnly + S3 `/aws/*` state read + `.tflock` lockfile access + explicit `Deny` on `bootstrap/*` (scoped to `pull_request`).
+   - `gha-apply` (`/ci/gha-apply`): Bounded Week 2 apply permissions with `miniflux-permissions-boundary` blocking IAM user creation, AWS Organizations/Control Tower, and all `/ci/*` IAM writes, plus mandatory `iam:PermissionsBoundary` enforcement on all `/miniflux/*` role-policy mutations (scoped to `environment:dev`, tightened on 31 Dec via IAM Access Analyzer).
 
 ## Inputs
 
