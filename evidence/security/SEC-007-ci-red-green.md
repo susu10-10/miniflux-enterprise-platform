@@ -3,17 +3,17 @@
 - **Experiment ID:** SEC-007
 - **Date (UTC):** 2026-12-15
 - **Environment:** GitHub Actions (`ubuntu-24.04`), `.github/workflows/ci.yml` (`Security CI Check`), `main` branch protection requiring all 5 checks
-- **Objective:** Prove the CI security pipeline turns red for the exact planted reasons on bad input (blocking merge to `main`), passes green on clean changes, pins every third-party action to a verified 40-char commit SHA, and produces an SPDX JSON SBOM for Miniflux `2.3.6`.
-- **Hypothesis:** A throwaway PR (`test/ci-fail`) containing an unformatted Terraform file, a fake high-entropy password (`--no-verify`), a privileged pod with no limits, and an open port-22 AWS security group causes `Lint`, `Secrets`, and `IaC` to fail and blocks merge; a clean PR (`ci-security-pipeline`) passes all 5 jobs and uploads `miniflux-2.3.6.spdx.json`.
+- **Objective:** To prove the CI security pipeline turns red for the right reasons on bad input and blocks merges to `main`. It should pass green on clean changes, pin every third-party action to a verified 40-char commit SHA, and generate an SPDX JSON SBOM for Miniflux `2.3.6`.
+- **Hypothesis:** A throwaway PR (`test/ci-fail`) with unformatted Terraform, a fake secret (`--no-verify`), a privileged pod with no limits, and an open port-22 AWS security group should fail `Lint`, `Secrets`, and `IaC` and block the merge. A clean PR (`ci-security-pipeline`) should pass all 5 jobs and upload `miniflux-2.3.6.spdx.json`.
 - **Test:**
-  1. Verified all 4 third-party action SHAs with `gh release verify` (`4/4` exact, `0` mismatches — F5).
-  2. Merged clean PR #19 (`ci-security-pipeline`) after all 5 jobs passed green and saved `security/sbom/miniflux-2.3.6.spdx.json`.
-  3. Enabled required status checks on `main` (`Lint`, `Secrets`, `SAST`, `IaC`, `Image Build and Scan`).
-  4. Opened throwaway PR #20 (`test/ci-fail`) with planted bad fixtures in `testing/fixtures/bad/` + unformatted `outputs.tf`, verified failures and blocked merge, then closed PR #20 without merging and deleted the branch.
-- **Expected:** Clean PR #19 = 5/5 green; Bad PR #20 = 3+ required jobs red (`Lint`, `Secrets`, `IaC`), `Image Build and Scan` skipped, merge refused.
-- **Actual:** PASS — PR #19 passed 5/5 jobs and uploaded SPDX SBOM; PR #20 failed 3 required jobs (`Lint`, `Secrets`, `IaC`), skipped `Image Build and Scan`, and `main` refused merge.
-- **Analysis:** Combining SHA-pinned GitHub Actions, checksum-verified security CLIs, `permissions: contents: read`, documented Checkov exceptions (`docs/security-exceptions.md`), and required status checks on `main` catches formatting drift, leaked secrets, and IaC/Kubernetes misconfigurations before code ever reaches production.
-- **Remediation:** Closed PR #20 unmerged and deleted `test/ci-fail` so planted fixtures never reached `main`.
+  1. Checked all 4 third-party action SHAs with `gh release verify` (`4/4` matched, `0` wrong).
+  2. Merged clean PR #19 (`ci-security-pipeline`) after all 5 jobs went green and saved `security/sbom/miniflux-2.3.6.spdx.json`.
+  3. Required all 5 status checks on `main` (`Lint`, `Secrets`, `SAST`, `IaC`, `Image Build and Scan`).
+  4. Opened throwaway PR #20 (`test/ci-fail`) with bad test fixtures in `testing/fixtures/bad/` and unformatted `outputs.tf`, confirmed the right jobs failed and blocked merging, then closed PR #20 without merging and deleted the branch.
+- **Expected:** Clean PR #19 passes 5/5 jobs. Bad PR #20 fails `Lint`, `Secrets`, and `IaC`, skips `Image Build and Scan`, and refuses merge.
+- **Actual:** PASS — PR #19 went 5/5 green and uploaded the SPDX SBOM. PR #20 failed `Lint`, `Secrets`, and `IaC`, skipped `Image Build and Scan`, and `main` blocked the merge.
+- **Analysis:** Pinning actions by commit SHA, verifying CLI downloads by SHA-256, setting `permissions: contents: read`, documenting Checkov exceptions in `docs/security-exceptions.md`, and requiring all 5 checks on `main` stops formatting mistakes, leaked secrets, and insecure manifests before merge.
+- **Remediation:** Closed PR #20 without merging and deleted `test/ci-fail` so none of the bad fixtures reached `main`.
 - **Retest:** N/A (passed on first red/green verification)
 
 ## Evidence

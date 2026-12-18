@@ -3,13 +3,13 @@
 - **Experiment ID:** SEC-004
 - **Date (UTC):** 2026-12-14
 - **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, Kyverno chart `3.10.0` / app `v1.20.0` in namespace `security`)
-- **Objective:** Prove **Mandatory Gate 2** — an admission controller actively blocks non-compliant workloads (`:latest` tag, missing requests/limits, unapproved image registry) in namespace `miniflux`.
-- **Hypothesis:** Applying 3 `NamespacedValidatingPolicy` (`policies.kyverno.io/v1`) policies in `Deny` mode keeps existing hardened Miniflux/Postgres workloads healthy while rejecting a `Pod` using `nginx:latest` with zero resource limits.
-- **Test:** Applied `disallow-latest-tag`, `require-requests-limits`, and `restrict-image-registries` via `kubectl apply -k kubernetes/overlays/local/`, then attempted to create a Pod Security `restricted`-compliant pod running `nginx:latest` without resource requests/limits.
-- **Expected:** Admission webhook denies the pod with our 3 policy messages, records a `PolicyViolation` event, and Miniflux `/healthcheck` remains `OK`.
-- **Actual:** PASS — `nvpol.validate.kyverno.svc-fail` denied `bad-latest` on all 3 policies, recorded `PolicyViolation`, and `/healthcheck` returned `OK`.
-- **Analysis:** Using CEL-based `NamespacedValidatingPolicy` (`policies.kyverno.io/v1`) enforces image pinning, resource governance, and approved repositories strictly inside namespace `miniflux` without disrupting system namespaces, closing the direct-API bypass gap left by CI-only scanning.
-- **Remediation:** Removed unused `pods/ephemeralcontainers` rule from `matchConstraints` so background reporting permissions report `READY: true` alongside `WebhookConfigured: True`.
+- **Objective:** To prove **Mandatory Gate 2** — that an admission controller actively blocks bad pods (`:latest` tag, missing CPU/memory limits, or unapproved image registry) inside the `miniflux` namespace.
+- **Hypothesis:** Applying 3 `NamespacedValidatingPolicy` (`policies.kyverno.io/v1`) policies in `Deny` mode should leave the existing Miniflux and PostgreSQL pods running while rejecting a test pod that uses `nginx:latest` with no resource limits.
+- **Test:** Applied `disallow-latest-tag`, `require-requests-limits`, and `restrict-image-registries` via `kubectl apply -k kubernetes/overlays/local/`, then tried to create a Pod Security `restricted`-compliant pod running `nginx:latest` without resource limits.
+- **Expected:** Kyverno rejects the pod with all 3 policy messages, logs a `PolicyViolation` event, and `/healthcheck` still returns `OK`.
+- **Actual:** PASS — `nvpol.validate.kyverno.svc-fail` denied `bad-latest` on all 3 policies, logged the `PolicyViolation` event, and `/healthcheck` stayed `OK`.
+- **Analysis:** Using `NamespacedValidatingPolicy` (`policies.kyverno.io/v1`) enforces these rules inside `miniflux` without interfering with `kube-system` or `monitoring`. It also closes the gap where someone with cluster access could bypass CI and run `kubectl apply` directly.
+- **Remediation:** Removed the unused `pods/ephemeralcontainers` rule from `matchConstraints` so the policy reported `READY: true` alongside `WebhookConfigured: True`.
 - **Retest:** N/A (admission denial passed on first run)
 
 ## Evidence
