@@ -3,13 +3,13 @@
 - **Experiment ID:** SEC-002
 - **Date (UTC):** 2026-12-14
 - **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, `kindnet` with NetworkPolicy enforcement)
-- **Objective:** Enforce default-deny Ingress and Egress in namespace `miniflux` and allow only the explicitly documented flows in `security/network-matrix.md`.
-- **Hypothesis:** After applying `default-deny-all` plus surgical allow policies, unauthorized pods in `default` cannot reach `postgres:5432` or `miniflux-web:8080`, while `monitoring` can scrape `miniflux-web:8080`, Miniflux serves `/healthcheck`, and the scheduler refreshes feeds.
-- **Test:** Applied all 6 NetworkPolicies via `kubectl apply -k kubernetes/overlays/local/`, verified active policy list, and tested both negative (`default` → `postgres:5432`, `default` → `miniflux-web:8080`) and positive (`monitoring` → `miniflux-web:8080`, `/healthcheck`, scheduler feed batch logs) flows.
-- **Expected:** `default` tests time out; `monitoring` → `miniflux-web:8080` opens; `/healthcheck` = `OK`; scheduler refreshes 5 feeds with 0 errors.
-- **Actual:** PASS — all tested matrix rows matched expected ALLOW/DENY behavior on live `kindnet` enforcement (no CNI swap required).
-- **Analysis:** Combining namespace-wide default-deny (`Ingress` + `Egress`) with pod/namespace-scoped allow rules and RFC1918 + `169.254.169.254/32` (IMDS) `ipBlock` exclusions enforces least-privilege east-west and north-south traffic; F5 audit caught and fixed a `namespaceSelector`/`podSelector` OR-vs-AND dash bug, missing scheduler ingress, and unnecessary internet egress on `miniflux-migrate`.
-- **Remediation:** Fixed F5 audit findings prior to enforcement verification.
+- **Objective:** To set default-deny Ingress and Egress in the `miniflux` namespace, and allow only the specific traffic flows listed in `security/network-matrix.md`.
+- **Hypothesis:** Once `default-deny-all` and the allow policies are applied, pods in `default` should not be able to reach `postgres:5432` or `miniflux-web:8080`. At the same time, `monitoring` should still reach `miniflux-web:8080`, `/healthcheck` should return `OK`, and the scheduler should keep fetching feeds.
+- **Test:** Applied all 6 NetworkPolicies via `kubectl apply -k kubernetes/overlays/local/`, checked the policy list, and tested both blocked paths (`default` → `postgres:5432`, `default` → `miniflux-web:8080`) and allowed paths (`monitoring` → `miniflux-web:8080`, `/healthcheck`, scheduler logs).
+- **Expected:** Both `default` tests time out. `monitoring` → `miniflux-web:8080` connects, `/healthcheck` returns `OK`, and the scheduler refreshes all 5 feeds cleanly.
+- **Actual:** PASS — every tested row matched its expected ALLOW or DENY result under `kindnet` (no CNI swap was needed).
+- **Analysis:** Pairing default-deny Ingress and Egress with narrow allow rules (and blocking private RFC1918 ranges plus `169.254.169.254/32` on internet egress) limits pod traffic to only what the app needs. Review before testing caught a YAML dash bug (`namespaceSelector`/`podSelector` OR vs AND), missing scheduler access, and unnecessary internet egress on `miniflux-migrate`.
+- **Remediation:** Fixed the review issues before running the live tests.
 - **Retest:** N/A (passed on first enforced run)
 
 ## Evidence

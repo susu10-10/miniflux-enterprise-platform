@@ -3,12 +3,12 @@
 - **Experiment ID:** SEC-006
 - **Date (UTC):** 2026-12-14
 - **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, WSL2 Linux `6.6.87.2-microsoft-standard-WSL2`, Falco chart `9.2.2` / app `0.45.2` in namespace `security` with `driver.kind=modern_ebpf`)
-- **Objective:** Prove runtime security detection captures an interactive shell spawned inside a running application container (`postgres-0` in `miniflux`).
-- **Hypothesis:** Installing Falco with `modern_ebpf` attaches to kernel syscalls on both cluster nodes and logs a `Notice` alert naming the exact pod, namespace, UID, and command when `kubectl exec -it postgres-0 -- sh -c 'id'` runs.
-- **Test:** Installed pinned Falco chart `9.2.2` into `security`, verified both DaemonSet pods reached `2/2 Running`, executed `sh -c 'id'` inside `postgres-0`, and queried all Falco pods (`-l app.kubernetes.io/name=falco -c falco`).
-- **Expected:** Falco logs `"A shell was spawned in a container with an attached terminal"` identifying `k8s_pod_name=postgres-0`, `k8s_ns_name=miniflux`, `user_uid=70`, and `command=sh -c id`.
-- **Actual:** PASS — Falco `modern_ebpf` ran cleanly on WSL2 (no deferral needed) and logged the exact shell-spawn alert with full Kubernetes pod/namespace/UID metadata.
-- **Analysis:** Even if admission controls and RBAC are bypassed, kernel-level eBPF syscall monitoring detects anomalous container execution (like interactive shells) in real time; querying the DaemonSet by label selector (`-l`) rather than `ds/falco` was required to inspect the worker node running `postgres-0`.
+- **Objective:** To prove Falco runtime detection catches an interactive shell opened inside a running container (`postgres-0` in `miniflux`).
+- **Hypothesis:** Installing Falco with `modern_ebpf` should watch syscalls on both cluster nodes and log a `Notice` alert with the pod name, namespace, UID, and command when `kubectl exec -it postgres-0 -- sh -c 'id'` runs.
+- **Test:** Installed pinned Falco chart `9.2.2` into `security`, waited for both DaemonSet pods to hit `2/2 Running`, ran `sh -c 'id'` inside `postgres-0`, and checked logs across all Falco pods (`-l app.kubernetes.io/name=falco -c falco`).
+- **Expected:** Falco logs `"A shell was spawned in a container with an attached terminal"` showing `k8s_pod_name=postgres-0`, `k8s_ns_name=miniflux`, `user_uid=70`, and `command=sh -c id`.
+- **Actual:** PASS — Falco `modern_ebpf` worked on WSL2 (did not need to defer it) and logged the alert with the exact pod, namespace, and UID details.
+- **Analysis:** Even if someone gets past RBAC and admission controls, eBPF syscall monitoring still catches suspicious runtime commands like interactive shells. Querying with `-l` instead of `ds/falco` was important because `ds/falco` only reads one pod, which could be on the wrong node.
 - **Remediation:** None
 - **Retest:** N/A (passed on first run)
 

@@ -3,12 +3,12 @@
 - **Experiment ID:** SEC-001
 - **Date (UTC):** 2026-12-12 18:10 UTC
 - **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, 2 nodes)
-- **Objective:** Enforce Kubernetes Pod Security Standard `restricted` on the `miniflux` namespace after hardening all workloads (`securityContext`, `readOnlyRootFilesystem`, dedicated `ServiceAccount`s, `automountServiceAccountToken: false`, `PodDisruptionBudget`).
-- **Hypothesis:** Hardened Miniflux and PostgreSQL pods pass `enforce=restricted` with zero warnings and remain healthy; an unhardened pod (`nginx:1.27`) is rejected at admission.
-- **Test:** Ran server-side dry-run label check, applied `enforce=restricted` via `kubernetes/base/namespaces.yaml`, verified all pods, PDB, and `/healthcheck`, and tested admission denial against an unhardened pod.
-- **Expected:** 0 dry-run warnings, `enforce=restricted` active, all pods `Running`, PDB `ALLOWED DISRUPTIONS=1`, `/healthcheck` = `OK`, and `pss-test` rejected with `Forbidden`.
+- **Objective:** To turn on Kubernetes Pod Security Standard `restricted` in the `miniflux` namespace after locking down every workload (non-root `securityContext`, read-only root filesystem, dedicated ServiceAccounts with token automount off, and a PDB).
+- **Hypothesis:** The locked-down Miniflux and PostgreSQL pods should pass `enforce=restricted` with zero warnings and keep running normally, while an unhardened pod (`nginx:1.27`) gets rejected at admission.
+- **Test:** Ran a server-side dry-run check first, applied `enforce=restricted` via `kubernetes/base/namespaces.yaml`, checked the pods, PDB, and `/healthcheck`, and tried creating an unhardened `nginx:1.27` pod.
+- **Expected:** 0 dry-run warnings, `enforce=restricted` active on the namespace, all pods `Running`, PDB `ALLOWED DISRUPTIONS=1`, `/healthcheck` = `OK`, and `pss-test` blocked with `Forbidden`.
 - **Actual:** PASS — 0 dry-run warnings, `enforce=restricted` active, all 4 workloads `Running`, PDB `ALLOWED DISRUPTIONS=1`, `/healthcheck` = `OK`, and `pss-test` rejected on all 4 `restricted` rules.
-- **Analysis:** All workloads now run non-root with dropped capabilities, `RuntimeDefault` seccomp, read-only root filesystems (with `emptyDir` scratch mounts), and non-automounted dedicated ServiceAccounts, so namespace-level `enforce=restricted` blocks unhardened pods at the API server without disrupting Miniflux.
+- **Analysis:** Every pod now runs as non-root with dropped capabilities, `RuntimeDefault` seccomp, a read-only root filesystem (with small `emptyDir` scratch mounts), and a dedicated ServiceAccount without a mounted token. Because of that, turning on `enforce=restricted` blocks unsafe pods at the API server without breaking Miniflux.
 - **Remediation:** None
 - **Retest:** N/A (passed on first run)
 
