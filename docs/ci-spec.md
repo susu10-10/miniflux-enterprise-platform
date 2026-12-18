@@ -17,6 +17,19 @@ This file describes the checks `.github/workflows/ci.yml` runs before any change
 
 ## Jobs
 
+```mermaid
+flowchart LR
+    TRIG["PR to main / Push to main"] --> LINT["Lint (actionlint + terraform fmt/validate)"]
+    TRIG --> SEC["Secrets (Betterleaks full history)"]
+    TRIG --> SAST["SAST (Semgrep --require-hashes)"]
+    TRIG --> IAC["IaC (Trivy + Checkov --require-hashes)"]
+    IAC --> IMG["Image Build & Scan (pinned SHA + Trivy + Syft SBOM)"]
+    LINT --> GATE["main Branch Protection (5/5 Required)"]
+    SEC --> GATE
+    SAST --> GATE
+    IMG --> GATE
+```
+
 | Job | Trigger / Dependency | Runs | Fails When | Permissions |
 | :--- | :--- | :--- | :--- | :--- |
 | `lint` | `pull_request`, `push` (`main`) | `actionlint` on `.github/workflows/`; `terraform fmt -check -recursive` and `terraform validate` on `infrastructure/` | Any workflow lint error, unformatted Terraform, or invalid Terraform config | `contents: read` |

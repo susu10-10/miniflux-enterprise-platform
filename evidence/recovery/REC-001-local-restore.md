@@ -86,6 +86,14 @@
 - **Post-drill `diff` empty & `/healthcheck` = `OK`?** `YES`
 - **Outcome:** `PASS`
 
+```mermaid
+flowchart LR
+    TB["T_backup (13:43:03Z) pg_dump 844K"] -- "RPO window: 5m 13s" --> F6["6th feed added (13:47:11Z, lost)"]
+    F6 --> T0["T0 (13:48:16Z) Delete StatefulSet + PVC"]
+    T0 -- "RTO: 131s" --> RES["Apply postgres.yaml + pg_restore + restart"]
+    RES --> T1["T1 (13:50:27Z) Empty diff + HTTP 200 OK"]
+```
+
 ---
 
 ## Evidence
