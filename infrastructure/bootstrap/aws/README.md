@@ -1,15 +1,15 @@
 # AWS Bootstrap Stack (`infrastructure/bootstrap/aws`)
 
-> **WARNING — NEVER DESTROY during normal cloud sessions.**
-> This stack owns the Terraform remote state S3 bucket and GitHub Actions OIDC roles. Destroy it only during the final AWS teardown (Mon 4 Jan) after migrating state back to local and emptying bucket versions.
+> **WARNING: Do not destroy this stack during normal cloud sessions.**
+> This stack holds the Terraform S3 state bucket and the GitHub Actions OIDC roles. Only destroy it during the final AWS teardown on Mon 4 Jan, after migrating its state back to local and emptying all bucket versions.
 
 ## What This Stack Creates
 
-1. **S3 Terraform State Bucket (`miniflux-ep-tfstate-susu10-10`):** Versioning enabled, SSE-S3 (`AES256`) encryption, Block Public Access on, BucketOwnerEnforced, deny-non-TLS bucket policy, and 30-day noncurrent version expiry. Native S3 locking (`use_lockfile = true`) removes the need for DynamoDB.
-2. **GitHub Actions OIDC Provider:** Trusts `https://token.actions.githubusercontent.com` (`aud = sts.amazonaws.com`).
-3. **IAM Roles & Permissions Boundary (`/ci/` for CI roles; `/miniflux/` for platform workload roles):**
-   - `gha-plan` (`/ci/gha-plan`): ReadOnly + S3 `/aws/*` state read + `.tflock` lockfile access + explicit `Deny` on `bootstrap/*` (scoped to `pull_request`).
-   - `gha-apply` (`/ci/gha-apply`): Bounded Week 2 apply permissions with `miniflux-permissions-boundary` blocking IAM user creation, AWS Organizations/Control Tower, and all `/ci/*` IAM writes, plus mandatory `iam:PermissionsBoundary` enforcement on all `/miniflux/*` role-policy mutations (scoped to `environment:dev`, tightened on 31 Dec via IAM Access Analyzer).
+1. **S3 Terraform State Bucket (`miniflux-ep-tfstate-susu10-10`):** Uses versioning, SSE-S3 (`AES256`) encryption, Block Public Access, `BucketOwnerEnforced`, a bucket policy that blocks non-TLS requests, and a lifecycle rule that clears old noncurrent versions after 30 days. State locking uses S3's native lockfile (`use_lockfile = true`), so there is no DynamoDB table.
+2. **GitHub Actions OIDC Provider:** Trusts `https://token.actions.githubusercontent.com` with audience `sts.amazonaws.com`.
+3. **IAM Roles and Permissions Boundary (`/ci/` for CI roles, `/miniflux/` for platform workload roles):**
+   - `/ci/gha-plan`: Read-only access for PR plans, plus read access to `aws/*.tfstate` and lockfile access to `aws/*.tflock`. Explicitly denied from reading or listing `bootstrap/*`. Trusted only on `pull_request`.
+   - `/ci/gha-apply`: Temporary Week 2 apply permissions capped by `miniflux-permissions-boundary`, which blocks IAM user creation, AWS Organizations/Control Tower, and any IAM changes under `/ci/*`. Any role changes under `/miniflux/*` also require the boundary. Trusted only on `environment:dev`, and will be tightened on 31 Dec using IAM Access Analyzer.
 
 ## Inputs
 
