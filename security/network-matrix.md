@@ -7,6 +7,23 @@ All traffic inside `miniflux` is denied by default (both Ingress and Egress), an
 - `miniflux-web` and `miniflux-scheduler` egress to the public internet on ports 443 and 80 (fetching feeds, with RFC1918 and IMDS `169.254.169.254/32` excluded).
 - `monitoring` namespace ingress to `miniflux-web` on port 8080/TCP (Prometheus scraping).
 
+```mermaid
+flowchart LR
+    DEF["default namespace pods"] -. "DENIED (default-deny)" .-> WEB
+    DEF -. "DENIED (default-deny)" .-> PG
+    MON["monitoring namespace (Prometheus)"] -- "8080/TCP" --> WEB
+
+    subgraph NS["miniflux namespace (default-deny Ingress + Egress)"]
+        WEB["miniflux-web"] -- "5432/TCP" --> PG["postgres"]
+        SCH["miniflux-scheduler"] -- "5432/TCP" --> PG
+        MIG["miniflux-migrate Job"] -- "5432/TCP" --> PG
+    end
+
+    NS -- "53 UDP/TCP" --> DNS["kube-system CoreDNS"]
+    WEB -- "80/443 TCP (public only)" --> NET["Public Internet Feeds"]
+    SCH -- "80/443 TCP (public only)" --> NET
+```
+
 | Source | Destination | Port / Protocol | Expected | Policy File |
 | :--- | :--- | :--- | :--- | :--- |
 | Any | `miniflux` | Any | Denied (default-deny Ingress) | `default-deny.yaml` |

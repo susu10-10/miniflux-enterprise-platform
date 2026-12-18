@@ -11,6 +11,23 @@
    - `/ci/gha-plan`: Read-only access for PR plans, plus read access to `aws/*.tfstate` and lockfile access to `aws/*.tflock`. Explicitly denied from reading or listing `bootstrap/*`. Trusted only on `pull_request`.
    - `/ci/gha-apply`: Temporary Week 2 apply permissions capped by `miniflux-permissions-boundary`, which blocks IAM user creation, AWS Organizations/Control Tower, and any IAM changes under `/ci/*`. Any role changes under `/miniflux/*` also require the boundary. Trusted only on `environment:dev`, and will be tightened on 31 Dec using IAM Access Analyzer.
 
+```mermaid
+flowchart LR
+    PR["GitHub PR (sub: ...:pull_request)"] --> OIDC["AWS IAM OIDC Provider"]
+    DEV["GitHub environment: dev (approved)"] --> OIDC
+    UNSC["Unscoped Workflow (sub: ...:refs/heads/main)"] -. "DENIED (Not authorized)" .-> OIDC
+
+    OIDC --> PLAN["/ci/gha-plan (ReadOnly + /aws/* locks)"]
+    OIDC --> APPLY["/ci/gha-apply (Bounded + Permissions Boundary)"]
+
+    APPLY -. "DENIED (DenyCiRoleMutation)" .-> PLAN
+    PLAN -- "Read / Lock aws/*" --> S3AWS["S3: aws/*.tfstate & .tflock"]
+    APPLY -- "Read / Write aws/*" --> S3AWS
+    PLAN -. "DENIED (explicit Deny)" .-> S3BOOT["S3: bootstrap/terraform.tfstate"]
+    APPLY -. "DENIED (explicit Deny)" .-> S3BOOT
+    ADMIN["Local IAM Admin"] -- "Bootstrap state only" --> S3BOOT
+```
+
 ## Inputs
 
 | Name | Description | Default |
