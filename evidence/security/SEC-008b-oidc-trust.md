@@ -1,22 +1,22 @@
-# SEC-008b: AWS GitHub Actions OIDC Trust & Privilege-Escalation Guard
+# SEC-008b: AWS GitHub Actions OIDC Trust & Escalation Check
 
 - **Experiment ID:** SEC-008b
-- **Objective:** Prove GitHub Actions authenticates to AWS keylessly via OIDC only from the approved `dev` environment, blocks unscoped jobs, and blocks `/ci/gha-apply` from escalating `/ci/gha-plan`.
-- **Hypothesis:** `whoami-dev` (`environment: dev`) assumes `/ci/gha-apply` and gets `AccessDenied` attempting `iam:PutRolePolicy` on `gha-plan`; `whoami-negative` (no environment) fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
-- **Environment:** AWS (`us-east-1`) + GitHub Actions (`susu10-10/miniflux-enterprise-platform`, branch `main`)
+- **Objective:** To prove GitHub Actions can authenticate to AWS keylessly via OIDC, and only from the approved `dev` environment. It blocks unscoped jobs, and also blocks `/ci/gha-apply` from modifying `/ci/gha-plan`.
+- **Hypothesis:** When a job runs in `environment: dev` after approval, it assumes `/ci/gha-apply` and gets `AccessDenied` if it tries `iam:PutRolePolicy` on `gha-plan`. When a job runs without `environment: dev`, AWS rejects it with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+- **Environment:** AWS (`us-east-1`) and GitHub Actions (`susu10-10/miniflux-enterprise-platform`, branch `main`)
 - **Trust Policy Conditions (`infrastructure/bootstrap/aws/iam-oidc.tf`, exact `StringEquals`):**
   - `aud`: `sts.amazonaws.com`
   - `/ci/gha-plan` `sub`: `repo:susu10-10@75139663/miniflux-enterprise-platform@1484909880:pull_request`
   - `/ci/gha-apply` `sub`: `repo:susu10-10@75139663/miniflux-enterprise-platform@1484909880:environment:dev`
-- **Test:** Triggered `.github/workflows/aws-whoami.yml` on `main` twice (`run_negative_test=false` with `dev` approval, then `run_negative_test=true` without `environment: dev`), plus `aws iam simulate-principal-policy`.
-- **Expected Result:** Positive run succeeds (`assumed-role/gha-apply/gha-whoami-dev`) and `iam:PutRolePolicy` on `gha-plan` returns `AccessDenied`; negative run fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+- **Test:** Ran `.github/workflows/aws-whoami.yml` on `main` twice (`run_negative_test=false` with `dev` approval, then `run_negative_test=true` without `environment: dev`). Also ran `aws iam simulate-principal-policy` against both CI roles.
+- **Expected Result:** The approved `dev` run prints the assumed `gha-apply` role and gets `AccessDenied` trying `iam:PutRolePolicy` on `gha-plan`. The unscoped run fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
 - **Actual Result:**
-  - **Positive + Escalation Proof (PASS):** [Run 50189112069](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189112069)
-    - Identity: `arn:aws:sts::<REDACTED>:assumed-role/gha-apply/gha-whoami-dev` (zero static AWS keys).
-    - Escalation attempt: `AccessDenied` on `iam:PutRolePolicy` against `role gha-plan` (`explicit deny in an identity-based policy`).
-  - **Negative OIDC Proof (PASS — blocked as expected):** [Run 50189323006](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189323006)
+  - **Positive + Escalation Check (PASS):** [Run 50189112069](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189112069)
+    - Assumed identity: `arn:aws:sts::<REDACTED>:assumed-role/gha-apply/gha-whoami-dev` (no static AWS keys stored in GitHub).
+    - Escalation test: `AccessDenied` on `iam:PutRolePolicy` against `role gha-plan` (`explicit deny in an identity-based policy`).
+  - **Negative OIDC Check (PASS — blocked):** [Run 50189323006](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189323006)
     - Error: `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
-  - **IAM Policy Simulator (PASS):** `explicitDeny` (`Boundary: False`) on `/ci/gha-apply` mutating `/ci/gha-plan`, `organizations:CreateOrganization`, `iam:CreateUser`, and both CI roles reading `bootstrap/terraform.tfstate`.
-- **Analysis:** Initial run (`50174277860`) failed because GitHub emits immutable OIDC `sub` claims (`use_immutable_subject: true` with `@<org_id>`/`@<repo_id>`). Updated Terraform to match the immutable `sub` format rather than disabling it.
-- **Remediation:** Kept `use_immutable_subject: true`, isolated CI roles under `/ci/`, enforced `iam:PermissionsBoundary` on `/miniflux/*` role mutations, and added `DenyCiRoleMutation`.
-- **Retest:** 2026-12-18 — Positive run `50189112069` passed; negative run `50189323006` blocked as expected.
+  - **IAM Policy Simulator (PASS):** `explicitDeny` (`Boundary: False`) for `/ci/gha-apply` mutating `/ci/gha-plan`, `organizations:CreateOrganization`, `iam:CreateUser`, and for both CI roles reading `bootstrap/terraform.tfstate`.
+- **Analysis:** The first test run (`50174277860`) failed because GitHub sends immutable OIDC `sub` claims on this repo (`use_immutable_subject: true`, which appends `@<org_id>` and `@<repo_id>`). Updating Terraform to match those IDs fixed it without weakening OIDC.
+- **Remediation:** Kept `use_immutable_subject: true`, moved both CI roles under `/ci/`, required `iam:PermissionsBoundary` on `/miniflux/*` role changes, and added `DenyCiRoleMutation`.
+- **Retest:** 2026-12-18 — Run `50189112069` passed; run `50189323006` was blocked as expected.
