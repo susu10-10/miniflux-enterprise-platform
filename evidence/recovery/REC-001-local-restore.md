@@ -2,9 +2,9 @@
 
 - **Experiment ID:** REC-001
 - **Date (UTC):** `2026-12-11T13:58:54Z`
-- **Objective:** Prove that Miniflux can recover from a complete PostgreSQL StatefulSet and PersistentVolumeClaim (`data-postgres-0`) deletion using an independent `pg_dump` backup, with data integrity verified and RTO/RPO measured.
-- **Hypothesis:** Deleting both `statefulset/postgres` and `pvc/data-postgres-0` makes Miniflux unavailable and destroys all database files. Recreating PostgreSQL, restoring the pre-disaster custom-format dump with `pg_restore --no-owner --no-acl`, and restarting the Miniflux pods restores the exact baseline dataset (`diff` empty), while any feed added *after* the backup is lost (quantifying RPO).
-- **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, 2 nodes), namespace `miniflux`, images `postgres:17.12-alpine` and `miniflux/miniflux:2.3.6`, independent backup storage at `~/backups/`.
+- **Objective:** To prove Miniflux can recover from losing both the PostgreSQL StatefulSet and its PVC (`data-postgres-0`) using a separate `pg_dump` backup, with integrity checked and RTO/RPO measured.
+- **Hypothesis:** Deleting `statefulset/postgres` and `pvc/data-postgres-0` takes Miniflux down and wipes the database disk. Recreating PostgreSQL, restoring the dump with `pg_restore --no-owner --no-acl`, and restarting Miniflux should bring back the exact baseline data (empty `diff`), while any feed added after the backup stays lost.
+- **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, 2 nodes), namespace `miniflux`, using `postgres:17.12-alpine` and `miniflux/miniflux:2.3.6`, with backups stored outside the repo in `~/backups/`.
 
 ---
 
@@ -86,6 +86,14 @@
 - **Post-drill `diff` empty & `/healthcheck` = `OK`?** `YES`
 - **Outcome:** `PASS`
 
+```mermaid
+flowchart LR
+    TB["T_backup (13:43:03Z) pg_dump 844K"] -- "RPO window: 5m 13s" --> F6["6th feed added (13:47:11Z, lost)"]
+    F6 --> T0["T0 (13:48:16Z) Delete StatefulSet + PVC"]
+    T0 -- "RTO: 131s" --> RES["Apply postgres.yaml + pg_restore + restart"]
+    RES --> T1["T1 (13:50:27Z) Empty diff + HTTP 200 OK"]
+```
+
 ---
 
 ## Evidence
@@ -157,13 +165,10 @@ Content-Type: text/plain; charset=utf-8
 
 ## Analysis
 
-- This drill was able to prove that in REC-000, when the database was lost, the application was not able to recover from the backup. because the pvc was persistent, and there no loss on the disk. but in this drill, we were able to demonstrate that the application could recover from a backup, and that the data was consistent.
-
-- The 6th feed was lost, because of the happened after the last good or known backup was taken and tested, so any addittion after that could not be recovered. RPO is how much data are we allowed to lose and safe guard. 
-
-- Reapplying postgres alone, was purely for isolatation, and separation of concern. it was the pods that needed recreation, and not the entire application. (miniflux web only needed a connection to the database. and its application was perfectly fine, just that it was unable to fetch user data from it). so focusing on the database and restoring the data to the last known good backup for the main task at hand, and also apply -k would also run migrate-job.yaml, creating empty tables before pg_restore runs and causing relation already exists errors. 
-
-- In a managed RDS or Azure Flexible Server environment, Point-in-Time Recovery (PITR) would allow for more granular recovery options (down to minutes), which can potentially reducing the impact of data loss and improving the RPO to seconds.
+- `REC-000` only proved that data survives a pod delete while the PVC stays intact. This drill wiped the PVC completely and proved we can actually restore consistent data from a separate backup file.
+- The 6th feed was lost because it was added after the backup was taken. That gap shows why RPO matters: anything written after the last good backup is lost during a full restore.
+- Re-applying `postgres.yaml` by itself kept the recovery focused on the database. Miniflux itself was fine and only needed the database back. Running `kubectl apply -k` mid-restore would also run `migrate-job.yaml`, which creates empty tables before `pg_restore` runs and causes `relation already exists` errors.
+- On managed RDS or Azure PostgreSQL Flexible Server, Point-in-Time Recovery (PITR) lets us restore to a specific minute before the failure, cutting data loss much further than manual dumps.
 
 
 
