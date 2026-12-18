@@ -18,7 +18,9 @@
 | `aws_region` | Primary AWS region | `us-east-1` |
 | `state_bucket_name` | Globally unique S3 bucket name (no account ID) | `miniflux-ep-tfstate-susu10-10` |
 | `github_org` | GitHub owner/org for OIDC `sub` | `susu10-10` |
+| `github_org_id` | Immutable numeric GitHub owner ID for OIDC `sub` | `75139663` |
 | `github_repo` | GitHub repo name for OIDC `sub` | `miniflux-enterprise-platform` |
+| `github_repo_id` | Immutable numeric GitHub repo ID for OIDC `sub` | `1484909880` |
 | `github_apply_environment` | GitHub Environment for `gha-apply` | `dev` |
 | `expires_on` | Mandatory `ExpiresOn` tag (`YYYY-MM-DD`) | `2027-01-04` |
 
