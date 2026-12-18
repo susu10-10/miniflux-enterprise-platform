@@ -3,13 +3,13 @@
 - **Experiment ID:** SEC-003
 - **Date (UTC):** 2026-12-14
 - **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`)
-- **Objective:** Enforce namespace-scoped least-privilege RBAC for a read-only `developer` Role bound to user `dev-test`, with zero Secret or `pods/exec` access, and verify workload ServiceAccounts hold no API permissions.
-- **Hypothesis:** `dev-test` can `get/list/watch` pods, `pods/log`, services, and deployments in `miniflux`, cannot read Secrets or exec into pods, and `miniflux-web-sa` cannot read Secrets or pods.
-- **Test:** Applied `kubernetes/policies/rbac.yaml` via Kustomize and ran `kubectl auth can-i` impersonation checks for both `dev-test` and `system:serviceaccount:miniflux:miniflux-web-sa`.
-- **Expected:** `get pods` = `yes`, `get pods/log` = `yes`, `get deployments` = `yes`, `get services` = `yes`; `get secrets` = `no`, `create pods/exec` = `no`; `miniflux-web-sa` `list secrets` / `get pods` = `no`.
-- **Actual:** PASS — all positive and negative impersonation checks matched expected permissions.
-- **Analysis:** Scoped the `Role` and `RoleBinding` strictly to namespace `miniflux`, split core (`""`) and `apps` API groups explicitly, included `pods/log` without `pods/exec` or `secrets`, and removed an initial over-broad `miniflux-web-sa` subject binding during review so app pods retain zero Kubernetes API permissions.
-- **Remediation:** Removed `ServiceAccount: miniflux-web-sa` from `developer-binding` `subjects:` during review before recording final proof.
+- **Objective:** To give a test developer (`dev-test`) read-only access inside the `miniflux` namespace with no Secrets or `pods/exec` access, and confirm workload ServiceAccounts have no Kubernetes API permissions.
+- **Hypothesis:** `dev-test` should be able to `get`, `list`, and `watch` pods, `pods/log`, services, and deployments in `miniflux`, but be blocked from reading Secrets or running `pods/exec`. `miniflux-web-sa` should be blocked from reading Secrets or pods.
+- **Test:** Applied `kubernetes/policies/rbac.yaml` via Kustomize and ran `kubectl auth can-i` impersonation checks for `dev-test` and `system:serviceaccount:miniflux:miniflux-web-sa`.
+- **Expected:** `get pods`, `get pods/log`, `get deployments`, and `get services` return `yes`. `get secrets`, `create pods/exec`, and both `miniflux-web-sa` checks return `no`.
+- **Actual:** PASS — every positive and negative check matched.
+- **Analysis:** The `Role` and `RoleBinding` are scoped only to `miniflux`, with core (`""`) and `apps` groups listed separately. Adding `pods/log` lets a developer read logs without getting `pods/exec` or `secrets`. During review, I also removed `miniflux-web-sa` from `developer-binding` so the web pods have no API permissions.
+- **Remediation:** Removed `ServiceAccount: miniflux-web-sa` from `developer-binding` before recording the final checks.
 - **Retest:** 2026-12-14 — PASS
 
 ## Evidence

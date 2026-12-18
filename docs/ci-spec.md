@@ -1,22 +1,26 @@
 # CI Specification
 
-Defines the security and quality gates enforced by `.github/workflows/ci.yml` before any change can merge into `main`.
+This file describes the checks `.github/workflows/ci.yml` runs before any change can merge into `main`.
 
 ## Workflow Defaults
 
-- **Triggers:** `pull_request` (all branches targeting `main`) and `push` to `main`.
-- **Top-level permissions:** `contents: read` (no job requests write scopes).
-- **Supply-chain controls:**
-  - Every third-party GitHub Action is pinned to a full 40-character commit SHA with its release tag in a comment.
-  - Security CLIs (`actionlint`, `betterleaks`, `trivy`, `syft`) are downloaded at pinned release versions and verified against official SHA-256 checksums instead of unverified third-party wrapper actions.
-  - Dependabot checks `github-actions` weekly to keep pinned SHAs current.
+- **Triggers:** Runs on `pull_request` (any branch targeting `main`) and on `push` to `main`.
+- **Concurrency:** Only cancels in-progress runs for `pull_request` events, never for pushes to `main`.
+- **Top-level permissions:** `contents: read` (no job asks for write permissions).
+- **Supply-chain rules:**
+  - Every third-party GitHub Action is pinned to a 40-character commit SHA with its release tag in a comment.
+  - Every `actions/checkout` step sets `persist-credentials: false`.
+  - Security CLIs (`actionlint`, `betterleaks`, `trivy`, `syft`) are downloaded at pinned versions and checked against official SHA-256 checksums.
+  - Python tools (`semgrep`, `checkov`) are installed with `pip install --require-hashes` from pinned lockfiles in `security/sast/` and `security/scanning/`.
+  - Upstream Miniflux is checked against a pinned commit SHA after cloning tag `2.3.6`.
+  - Dependabot checks `github-actions` and `terraform` weekly so pins stay up to date.
 
 ## Jobs
 
 | Job | Trigger / Dependency | Runs | Fails When | Permissions |
 | :--- | :--- | :--- | :--- | :--- |
 | `lint` | `pull_request`, `push` (`main`) | `actionlint` on `.github/workflows/`; `terraform fmt -check -recursive` and `terraform validate` on `infrastructure/` | Any workflow lint error, unformatted Terraform, or invalid Terraform config | `contents: read` |
-| `secrets` | `pull_request`, `push` (`main`) | Betterleaks (`v1.10.1`) on full Git history (`fetch-depth: 0`, `--redact`) | Any hardcoded secret finding anywhere in history | `contents: read` |
-| `sast` | `pull_request`, `push` (`main`) | Semgrep on repo-owned code (`scripts/`, `.github/workflows/`, `kubernetes/`, `disaster-recovery/`) | Any `ERROR`-severity finding in repo-owned code | `contents: read` |
-| `iac` | `pull_request`, `push` (`main`) | `trivy config` (`HIGH`/`CRITICAL`) and `checkov` on `infrastructure/`, `kubernetes/` (plus `testing/fixtures/` when present) | Any `HIGH` or `CRITICAL` Trivy finding or non-exempt Checkov finding without a documented exception | `contents: read` |
-| `image` | `pull_request`, `push` (`main`) — `needs: [iac]` | Shallow-clones upstream `miniflux/v2` at pinned tag `2.3.6`, builds distroless image, scans with `trivy image --ignore-unfixed`, generates SPDX JSON SBOM with Syft, uploads artifact | Any fixable `CRITICAL` CVE in the built image | `contents: read` |
+| `secrets` | `pull_request`, `push` (`main`) | Betterleaks (`v1.10.1`) over full Git history (`fetch-depth: 0`, `--redact`) | Any hardcoded secret found anywhere in Git history | `contents: read` |
+| `sast` | `pull_request`, `push` (`main`) | Hash-verified Semgrep on repo-owned code (`scripts/`, `.github/workflows/`, `kubernetes/`, `disaster-recovery/`) | Any `ERROR` finding in repo-owned code | `contents: read` |
+| `iac` | `pull_request`, `push` (`main`) | `trivy config` (`HIGH`/`CRITICAL`) and hash-verified `checkov` on `infrastructure/`, `kubernetes/` (plus `testing/fixtures/` when present) | Any `HIGH` or `CRITICAL` Trivy finding, or any Checkov finding without a documented exception | `contents: read` |
+| `image` | `pull_request`, `push` (`main`) — `needs: [iac]` | Clones upstream `miniflux/v2` tag `2.3.6`, verifies its commit SHA, builds the distroless image, scans with `trivy image --ignore-unfixed`, builds an SPDX JSON SBOM with Syft, and uploads it | Commit SHA mismatch or any fixable `CRITICAL` CVE in the built image | `contents: read` |

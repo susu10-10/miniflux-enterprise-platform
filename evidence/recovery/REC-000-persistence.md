@@ -2,9 +2,9 @@
 
 - **Experiment ID:** REC-000
 - **Date (UTC):** 2026-12-10 21:54 UTC.
-- **Objective:** Prove that PostgreSQL data stored on a Kubernetes PersistentVolumeClaim survives deletion and recreation of the `postgres-0` pod with zero entry loss.
-- **Hypothesis:** Deleting pod `postgres-0` causes zero data loss. The `StatefulSet` controller recreates `postgres-0` with the same stable network identity, reattaches the existing `Bound` PersistentVolumeClaim (`data-postgres-0`), PostgreSQL recovers cleanly, and the `entries` row count after recovery is equal to (or greater than, if the scheduler fetched new items) the pre-deletion baseline.
-- **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, 2 nodes), namespace `miniflux`, images `postgres:17.12-alpine` and `miniflux/miniflux:2.3.6`.
+- **Objective:** To check that PostgreSQL data on a Kubernetes PVC survives when the `postgres-0` pod is deleted and recreated, with no lost entries.
+- **Hypothesis:** Deleting `postgres-0` should not lose any data. The StatefulSet should recreate the pod, reattach the same `data-postgres-0` PVC, and bring PostgreSQL back with at least the same number of rows in `entries`.
+- **Environment:** Local `kind` cluster (`miniflux`, Kubernetes `v1.36.4`, 2 nodes), namespace `miniflux`, using `postgres:17.12-alpine` and `miniflux/miniflux:2.3.6`.
 
 ---
 
@@ -22,7 +22,7 @@ Exact steps and commands executed:
 NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
 data-postgres-0   Bound    pvc-5f53c70d-17d9-4010-b67f-3a4ceac8446c   2Gi        RWO            standard       <unset>                 43h
 
-2. Record baseline `entries` count (`T0`) and feed counts: 137
+2. Record baseline `entries` count (`T0`): `149`
 
    ```bash
    kubectl -n miniflux exec postgres-0 -- psql -U miniflux -d miniflux -tAc 'select count(*) from entries;'
@@ -119,9 +119,8 @@ OK
 
 ## Analysis
 
-- The article survived because the postgres data/disk was a persistent storage service (PVC) that persisted beyond the lifecycle of the pod.
-
-- This test does not prove data durability in the event of a complete data loss of the PVC.
+- The entries survived because PostgreSQL stores its data on a PersistentVolumeClaim (`data-postgres-0`), which stays attached even after the pod itself is deleted.
+- This only proves pod-level persistence. It does not prove we can recover if the PVC or disk itself is deleted (that is tested in `REC-001`).
 
 ---
 

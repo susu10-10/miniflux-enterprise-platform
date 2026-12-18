@@ -1,31 +1,33 @@
-# Cost Budgets
+# Cost Policy and Budgets
 
 ## Budgets
 
-- AWS: ceiling $100, contingency $50, with alerts at 50% and 80%.
-- Azure: ceiling $65, contingency $34, with alerts at 50% and 80%. 
+- **AWS:** $100 ceiling ($50 contingency), with alerts at 50% actual, 80% actual, and 100% forecast.
+- **Azure:** $65 ceiling ($34 contingency), with alerts at 50% actual, 80% actual, and 100% forecast.
 
-> Budgets only alert; they don't stop spending.
+> Budgets only send alerts. They do not stop cloud spending.
 
-## Record
+## Ledger
 
-Record the session in the ledger below from real billing data, which points to `docs/cost-ledger.md`
+Log every cloud session from real billing data in `docs/cost-ledger.md`.
 
 ## Never Rules
 
-1. Never destroy, the state backend and the backup storage.
-2. Never create	AWS Organizations or Control Tower.
+1. Never destroy the Terraform state backend or independent backup storage during normal sessions.
+2. Never create AWS Organizations or AWS Control Tower (it ends the AWS free plan immediately).
 
+## Cloud Session Rules
 
-## Session Guidelines
+- **Before:** Confirm your active identity (`aws sts get-caller-identity` / `az account show`), note what you are creating, and read `terraform plan` first.
+- **During:** Run one cloud at a time. Do not run EKS and AKS together unless a test specifically needs both.
+- **After:** Run `terraform plan -destroy`, apply it, and check that nothing is left behind (clusters, disks, snapshots, public IPs, load balancers, NAT gateways).
+- **Overnight rule:** Destroy the stack the same day. At most one night up if a task is mid-way, never two nights in a row.
 
-- Before: confirm identity, write what's being created, terraform plan. 
-- After: destroy plan, apply it, verify nothing is left (clusters, disks, public IPs, NAT gateways).
-- During: one cloud at a time; never EKS and AKS together unless a test needs it.
-- Nightly destroy rule; A scheduled job Terraform destroys anything still running overnight; at most one night left up.
+## Mandatory Tags
 
-## Tags
+Every cloud resource must carry these tags:
 
-Tags are used to identify and categorize resources. The following tags are used in this project:
-
-- Project=miniflux-platform, Owner=success, Env=dev|staging|prod, ExpiresOn=YYYY-MM-DD 
+- `Project=miniflux-platform`
+- `Owner=success`
+- `Env=dev|staging|prod`
+- `ExpiresOn=YYYY-MM-DD`
