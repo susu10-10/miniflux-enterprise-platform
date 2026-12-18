@@ -1,0 +1,22 @@
+# SEC-008b: AWS GitHub Actions OIDC Trust & Privilege-Escalation Guard
+
+- **Experiment ID:** SEC-008b
+- **Objective:** Prove GitHub Actions authenticates to AWS keylessly via OIDC only from the approved `dev` environment, blocks unscoped jobs, and blocks `/ci/gha-apply` from escalating `/ci/gha-plan`.
+- **Hypothesis:** `whoami-dev` (`environment: dev`) assumes `/ci/gha-apply` and gets `AccessDenied` attempting `iam:PutRolePolicy` on `gha-plan`; `whoami-negative` (no environment) fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+- **Environment:** AWS (`us-east-1`) + GitHub Actions (`susu10-10/miniflux-enterprise-platform`, branch `main`)
+- **Trust Policy Conditions (`infrastructure/bootstrap/aws/iam-oidc.tf`, exact `StringEquals`):**
+  - `aud`: `sts.amazonaws.com`
+  - `/ci/gha-plan` `sub`: `repo:susu10-10@75139663/miniflux-enterprise-platform@1484909880:pull_request`
+  - `/ci/gha-apply` `sub`: `repo:susu10-10@75139663/miniflux-enterprise-platform@1484909880:environment:dev`
+- **Test:** Triggered `.github/workflows/aws-whoami.yml` on `main` twice (`run_negative_test=false` with `dev` approval, then `run_negative_test=true` without `environment: dev`), plus `aws iam simulate-principal-policy`.
+- **Expected Result:** Positive run succeeds (`assumed-role/gha-apply/gha-whoami-dev`) and `iam:PutRolePolicy` on `gha-plan` returns `AccessDenied`; negative run fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+- **Actual Result:**
+  - **Positive + Escalation Proof (PASS):** [Run 50189112069](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189112069)
+    - Identity: `arn:aws:sts::<REDACTED>:assumed-role/gha-apply/gha-whoami-dev` (zero static AWS keys).
+    - Escalation attempt: `AccessDenied` on `iam:PutRolePolicy` against `role gha-plan` (`explicit deny in an identity-based policy`).
+  - **Negative OIDC Proof (PASS — blocked as expected):** [Run 50189323006](https://github.com/susu10-10/miniflux-enterprise-platform/actions/runs/50189323006)
+    - Error: `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+  - **IAM Policy Simulator (PASS):** `explicitDeny` (`Boundary: False`) on `/ci/gha-apply` mutating `/ci/gha-plan`, `organizations:CreateOrganization`, `iam:CreateUser`, and both CI roles reading `bootstrap/terraform.tfstate`.
+- **Analysis:** Initial run (`50174277860`) failed because GitHub emits immutable OIDC `sub` claims (`use_immutable_subject: true` with `@<org_id>`/`@<repo_id>`). Updated Terraform to match the immutable `sub` format rather than disabling it.
+- **Remediation:** Kept `use_immutable_subject: true`, isolated CI roles under `/ci/`, enforced `iam:PermissionsBoundary` on `/miniflux/*` role mutations, and added `DenyCiRoleMutation`.
+- **Retest:** 2026-12-18 — Positive run `50189112069` passed; negative run `50189323006` blocked as expected.
