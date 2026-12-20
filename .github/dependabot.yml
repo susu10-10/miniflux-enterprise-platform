@@ -20,3 +20,31 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/modules/aws-network"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/aws/envs/dev"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/aws/envs/staging"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
+    directory: "/infrastructure/aws/envs/prod"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"

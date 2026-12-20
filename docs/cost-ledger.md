@@ -7,3 +7,4 @@
 | 4 Dec | AWS | $150.34 | $0 | $150.34 | Nothing yet |
 | 4 Dec | Azure | $99.94 | $0 | $99.94 | Nothing yet |
 | 16 Dec (Mon 14 Dec card) | AWS | $150.34 | $0.00 | $150.34 | Bootstrap S3 state bucket (SSE-S3, native `.tflock`), GitHub OIDC provider, `gha-plan`/`gha-apply` roles + boundary (`infrastructure/bootstrap/aws/`) |
+| 20 Dec (Tue 15 Dec card) | AWS | $150.34 | ~$0.16 (est.) | ~$150.18 | Live `dev` VPC apply/verify/destroy (`20 added -> 20 destroyed`, ~3.1h single NAT GW + EIP; 0 leftovers confirmed; reconcile against Cost Explorer) |

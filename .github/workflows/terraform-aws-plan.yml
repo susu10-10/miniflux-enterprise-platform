@@ -1,0 +1,96 @@
+name: Terraform AWS Plan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infrastructure/aws/**"
+      - "infrastructure/modules/**"
+      - ".github/workflows/terraform-aws-plan.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tf-aws-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TERRAFORM_VERSION: "1.15.8"
+
+jobs:
+  plan:
+    name: Plan AWS (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, staging, prod]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials via GitHub OIDC (gha-plan)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-session-name: gha-plan-${{ matrix.env }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Run Terraform Init and Plan
+        id: plan
+        env:
+          TARGET_ENV: ${{ matrix.env }}
+        run: |
+          set -euo pipefail
+          cd "infrastructure/aws/envs/${TARGET_ENV}"
+          terraform init -input=false -no-color
+          set +e
+          terraform plan -input=false -no-color -detailed-exitcode > /tmp/plan.txt 2>&1
+          EXIT_CODE=$?
+          set -e
+
+          # Redact any 12-digit AWS account ID before printing or posting to PR.
+          sed -E 's/[0-9]{12}/<REDACTED>/g' /tmp/plan.txt > /tmp/plan-redacted.txt
+          cat /tmp/plan-redacted.txt
+
+          SUMMARY_LINE="$(grep -E '^Plan:|^No changes\.' /tmp/plan-redacted.txt | tail -n 1 || echo "Plan failed (exit ${EXIT_CODE})")"
+          {
+            echo "### Terraform Plan: \`aws/${TARGET_ENV}\`"
+            echo ""
+            echo "**Summary:** \`${SUMMARY_LINE}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          echo "summary=${SUMMARY_LINE}" >> "${GITHUB_OUTPUT}"
+          echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
+
+          if [[ "${EXIT_CODE}" -eq 1 ]]; then
+            exit 1
+          fi
+
+      - name: Post redacted plan summary to PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TARGET_ENV: ${{ matrix.env }}
+          PLAN_SUMMARY: ${{ steps.plan.outputs.summary }}
+        run: |
+          set -euo pipefail
+          BODY="$(printf '### Terraform Plan (`aws/%s`)\n\n- **Result:** `%s`\n- **Role:** `/ci/gha-plan` (read-only OIDC)\n\n<details><summary>Redacted Plan Output (last 80 lines)</summary>\n\n```text\n%s\n```\n\n</details>\n' \
+            "${TARGET_ENV}" \
+            "${PLAN_SUMMARY:-Plan failed}" \
+            "$(tail -n 80 /tmp/plan-redacted.txt 2>/dev/null || echo 'No plan output captured')")"
+          gh pr comment "${PR_NUMBER}" --body "${BODY}"
