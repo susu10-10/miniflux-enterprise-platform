@@ -1,0 +1,97 @@
+name: Terraform AWS Apply / Destroy (dev)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Terraform action to execute against aws/dev"
+        required: true
+        default: "apply"
+        type: choice
+        options:
+          - apply
+          - destroy
+      confirm_destroy:
+        description: "Type DESTROY-DEV when action is destroy (leave blank for apply)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+# Never cancel an active apply or destroy mid-flight (prevents corrupted/orphaned cloud resources).
+concurrency:
+  group: tf-aws-dev-mutate
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: "1.15.8"
+
+jobs:
+  mutate-dev:
+    name: Terraform ${{ inputs.action }} (aws/dev)
+    runs-on: ubuntu-24.04
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Guard destroy confirmation
+        if: inputs.action == 'destroy'
+        env:
+          CONFIRM: ${{ inputs.confirm_destroy }}
+        run: |
+          if [[ "${CONFIRM}" != "DESTROY-DEV" ]]; then
+            echo "::error::To run destroy, set confirm_destroy to DESTROY-DEV."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials via GitHub OIDC (gha-apply)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-apply-dev-${{ inputs.action }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Run Terraform Plan and ${{ inputs.action }}
+        env:
+          TF_ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          cd infrastructure/aws/envs/dev
+          terraform init -input=false -no-color
+
+          if [[ "${TF_ACTION}" == "destroy" ]]; then
+            terraform plan -destroy -input=false -no-color -out=tf.plan > /tmp/tf-plan.txt 2>&1
+          else
+            terraform plan -input=false -no-color -out=tf.plan > /tmp/tf-plan.txt 2>&1
+          fi
+
+          sed -E 's/[0-9]{12}/<REDACTED>/g' /tmp/tf-plan.txt
+          terraform apply -input=false -no-color tf.plan 2>&1 | sed -E 's/[0-9]{12}/<REDACTED>/g'
+          rm -f tf.plan
+
+      - name: Verify zero billable leftovers after destroy
+        if: inputs.action == 'destroy'
+        run: |
+          set -euo pipefail
+          NAT_COUNT="$(aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available --query 'length(NatGateways)' --output text)"
+          EIP_COUNT="$(aws ec2 describe-addresses --query 'length(Addresses)' --output text)"
+          VPC_COUNT="$(aws ec2 describe-vpcs --filters Name=tag:Project,Values=miniflux-platform --query 'length(Vpcs)' --output text)"
+          echo "Post-destroy leftovers — NAT GWs: ${NAT_COUNT}, EIPs: ${EIP_COUNT}, Miniflux VPCs: ${VPC_COUNT}"
+          if [[ "${NAT_COUNT}" != "0" || "${EIP_COUNT}" != "0" || "${VPC_COUNT}" != "0" ]]; then
+            echo "::error::Non-zero leftovers detected after destroy!"
+            exit 1
+          fi
