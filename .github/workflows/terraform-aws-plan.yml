@@ -89,8 +89,13 @@ jobs:
           PLAN_SUMMARY: ${{ steps.plan.outputs.summary }}
         run: |
           set -euo pipefail
-          BODY="$(printf '### Terraform Plan (`aws/%s`)\n\n- **Result:** `%s`\n- **Role:** `/ci/gha-plan` (read-only OIDC)\n\n<details><summary>Redacted Plan Output (last 80 lines)</summary>\n\n```text\n%s\n```\n\n</details>\n' \
-            "${TARGET_ENV}" \
-            "${PLAN_SUMMARY:-Plan failed}" \
-            "$(tail -n 80 /tmp/plan-redacted.txt 2>/dev/null || echo 'No plan output captured')")"
-          gh pr comment "${PR_NUMBER}" --body "${BODY}"
+          {
+            printf '### Terraform Plan (aws/%s)\n\n' "${TARGET_ENV}"
+            printf -- '- **Result:** %s\n' "${PLAN_SUMMARY:-Plan failed}"
+            printf -- '- **Role:** /ci/gha-plan (read-only OIDC)\n\n'
+            printf '<details><summary>Redacted Plan Output (last 80 lines)</summary>\n\n'
+            printf '~~~text\n'
+            tail -n 80 /tmp/plan-redacted.txt 2>/dev/null || echo 'No plan output captured'
+            printf '\n~~~\n\n</details>\n'
+          } > /tmp/pr-comment.md
+          gh pr comment "${PR_NUMBER}" --body-file /tmp/pr-comment.md
