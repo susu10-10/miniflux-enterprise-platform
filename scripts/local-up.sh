@@ -13,7 +13,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # kubernetes cluster configuration name and manifest file path
 CLUSTER_NAME="miniflux"
 KIND_CONFIG="${REPO_ROOT}/kubernetes/overlays/local/kind-config.yaml"
-NAMESPACES_MANIFEST="${REPO_ROOT}/kubernetes/base/namespaces.yaml"
+NAMESPACES_MANIFEST="${REPO_ROOT}/kubernetes/base/namespaces/namespaces.yaml"
 READY_TIMEOUT="180s"
 MAX_SECONDS=300
 
