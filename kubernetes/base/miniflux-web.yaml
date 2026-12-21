@@ -19,6 +19,21 @@ spec:
     spec:
       automountServiceAccountToken: false
       serviceAccountName: miniflux-web-sa
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: miniflux
+            app.kubernetes.io/component: web
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: miniflux
+            app.kubernetes.io/component: web
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
@@ -36,10 +51,6 @@ spec:
           value: "1"
         - name: METRICS_COLLECTOR
           value: "1"
-        - name: METRICS_ALLOWED_NETWORKS
-          value: "10.0.0.0/8,127.0.0.1/8"
-        - name: BASE_URL
-          value: http://localhost:8080
         - name: LOG_FORMAT
           value: json
         - name: RUN_MIGRATIONS
