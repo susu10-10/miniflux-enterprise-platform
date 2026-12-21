@@ -1,6 +1,23 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: miniflux
 resources:
+  - ../../base/namespaces
   - ../../base
+  - ../../base/in-cluster-postgres
   - ../../policies
+patches:
+  - target:
+      kind: Deployment
+      name: miniflux-web
+      namespace: miniflux
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BASE_URL
+          value: http://localhost:8080
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: METRICS_ALLOWED_NETWORKS
+          value: "10.0.0.0/8,127.0.0.1/8"
