@@ -35,8 +35,6 @@ spec:
         env:
         - name: DISABLE_HTTP_SERVICE
           value: "1"
-        - name: CREATE_ADMIN
-          value: "1"
         - name: LOG_FORMAT
           value: json
         - name: DATABASE_URL
@@ -44,16 +42,6 @@ spec:
             secretKeyRef:
               name: miniflux-db
               key: DATABASE_URL
-        - name: ADMIN_USERNAME
-          valueFrom:
-            secretKeyRef:
-              name: miniflux-admin
-              key: username
-        - name: ADMIN_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: miniflux-admin
-              key: password
         resources:
           requests:
             memory: "128Mi"
