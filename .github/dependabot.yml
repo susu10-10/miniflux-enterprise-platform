@@ -29,6 +29,13 @@ updates:
       prefix: "chore(iac)"
 
   - package-ecosystem: "terraform"
+    directory: "/infrastructure/modules/aws-eks"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(iac)"
+
+  - package-ecosystem: "terraform"
     directory: "/infrastructure/aws/envs/dev"
     schedule:
       interval: "weekly"
