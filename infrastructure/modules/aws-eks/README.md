@@ -41,6 +41,7 @@ flowchart TB
 | `node_desired_size` | `number` | `2` | Desired worker node count. |
 | `log_retention_days` | `number` | `7` | Control-plane CloudWatch log retention in days (`1, 3, 5, 7, 14, 30`). |
 | `pod_identity_smoke_test_bucket_arn` | `string` | `null` | Optional S3 bucket ARN for `SEC-009` Pod Identity `s3:ListBucket` test (set in `dev` only). |
+| `kyverno_ecr_repository_arn` | `string` | `null` | Optional private ECR repo ARN granted read-only Pod Identity access for Kyverno `ImageValidatingPolicy`. |
 | `tags` | `map(string)` | required | Mandatory cost and ownership tags. |
 
 ## Outputs
@@ -57,3 +58,4 @@ flowchart TB
 | `kms_key_arn` | KMS CMK ARN encrypting Kubernetes secrets. |
 | `ebs_csi_role_arn` | Pod Identity IAM role ARN for `aws-ebs-csi-driver`. |
 | `pod_identity_smoke_test_role_arn` | Pod Identity IAM role ARN for `SEC-009`, or `null`. |
+| `kyverno_ecr_read_role_arn` | Pod Identity IAM role ARN for Kyverno ECR read-only verification, or `null`. |

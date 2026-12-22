@@ -25,6 +25,10 @@ data "aws_iam_policy" "miniflux_permissions_boundary" {
   arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/miniflux/miniflux-permissions-boundary"
 }
 
+data "aws_ecr_repository" "miniflux" {
+  name = "miniflux"
+}
+
 module "network" {
   source = "../../../modules/aws-network"
 
@@ -54,5 +58,6 @@ module "eks" {
   node_max_size                = 3
   node_desired_size            = 2
   log_retention_days           = 7
+  kyverno_ecr_repository_arn   = data.aws_ecr_repository.miniflux.arn
   tags                         = module.tags.tags
 }

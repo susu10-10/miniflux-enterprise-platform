@@ -57,3 +57,8 @@ output "pod_identity_smoke_test_role_arn" {
   description = "Pod Identity IAM role ARN for SEC-009 smoke test."
   value       = module.eks.pod_identity_smoke_test_role_arn
 }
+
+output "kyverno_ecr_read_role_arn" {
+  description = "Pod Identity IAM role ARN for Kyverno read-only ECR signature verification."
+  value       = module.eks.kyverno_ecr_read_role_arn
+}
