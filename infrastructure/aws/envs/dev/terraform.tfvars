@@ -1,5 +1,9 @@
-aws_region         = "us-east-1"
-env                = "dev"
-vpc_cidr           = "10.10.0.0/16"
-availability_zones = ["us-east-1a", "us-east-1b"]
-expires_on         = "2026-12-20"
+aws_region                         = "us-east-1"
+env                                = "dev"
+vpc_cidr                           = "10.10.0.0/16"
+availability_zones                 = ["us-east-1a", "us-east-1b"]
+expires_on                         = "2026-12-21"
+kubernetes_version                 = "1.36"
+endpoint_public_access_cidrs       = ["216.234.215.161/32"]
+admin_iam_user_name                = "sulinger"
+pod_identity_smoke_test_bucket_arn = "arn:aws:s3:::miniflux-ep-tfstate-susu10-10"
