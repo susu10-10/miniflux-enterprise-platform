@@ -65,3 +65,14 @@ variable "expires_on" {
     error_message = "expires_on must use YYYY-MM-DD format."
   }
 }
+
+variable "ecr_repository_name" {
+  description = "Name of the private Amazon ECR repository for Miniflux images."
+  type        = string
+  default     = "miniflux"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9._/-]*$", var.ecr_repository_name))
+    error_message = "ecr_repository_name must be lowercase letters, digits, dots, underscores, slashes, or hyphens."
+  }
+}
