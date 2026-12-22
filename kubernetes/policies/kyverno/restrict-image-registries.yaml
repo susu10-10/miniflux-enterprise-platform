@@ -10,7 +10,7 @@ metadata:
     policies.kyverno.io/minversion: 1.19.1
     kyverno.io/kubernetes-version: "1.30"
     policies.kyverno.io/subject: Pod
-    policies.kyverno.io/description: Validates that container images in the miniflux namespace only originate from approved repositories (miniflux/* and official postgres).
+    policies.kyverno.io/description: Validates that container images in the miniflux namespace only originate from approved repositories (private AWS ECR miniflux repo, upstream miniflux/* for local kind, and official postgres).
 spec:
   validationActions:
     - Deny
@@ -67,8 +67,9 @@ spec:
   validations:
     - expression: >-
         variables.allContainers.all(container,
+        container.image.startsWith('716542960555.dkr.ecr.us-east-1.amazonaws.com/miniflux') ||
         container.image.startsWith('miniflux/') ||
         container.image.startsWith('postgres:') ||
         container.image.startsWith('docker.io/miniflux/') ||
         container.image.startsWith('docker.io/library/postgres:'))
-      message: "Image must come from an approved repository (miniflux/* or postgres)."
+      message: "Image must come from an approved repository (private AWS ECR miniflux repo, miniflux/*, or postgres)."
