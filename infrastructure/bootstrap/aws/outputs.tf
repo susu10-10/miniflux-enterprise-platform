@@ -27,3 +27,18 @@ output "permissions_boundary_arn" {
   description = "ARN of the IAM permissions boundary enforced on gha-apply and /miniflux/* roles."
   value       = aws_iam_policy.miniflux_permissions_boundary.arn
 }
+
+output "ecr_repository_url" {
+  description = "URL of the private Amazon ECR repository for Miniflux images."
+  value       = aws_ecr_repository.miniflux.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ARN of the private Amazon ECR repository for Miniflux images."
+  value       = aws_ecr_repository.miniflux.arn
+}
+
+output "gha_ecr_push_role_arn" {
+  description = "ARN of the GitHub Actions OIDC role permitted to push/sign Miniflux images from refs/heads/main only."
+  value       = aws_iam_role.gha_ecr_push.arn
+}
