@@ -47,3 +47,8 @@ output "pod_identity_smoke_test_role_arn" {
   description = "IAM role ARN for SEC-009 Pod Identity smoke test, or null when disabled."
   value       = var.pod_identity_smoke_test_bucket_arn != null ? aws_iam_role.pod_identity_smoke_test[0].arn : null
 }
+
+output "kyverno_ecr_read_role_arn" {
+  description = "IAM role ARN bound to Kyverno admission and background controllers for read-only ECR signature verification, or null when disabled."
+  value       = var.kyverno_ecr_repository_arn != null ? aws_iam_role.kyverno_ecr_read[0].arn : null
+}

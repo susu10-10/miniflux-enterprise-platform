@@ -220,3 +220,65 @@ resource "aws_eks_pod_identity_association" "smoke_test" {
 
   tags = var.tags
 }
+
+# --- Kyverno Private ECR Read-Only Pod Identity (ImageValidatingPolicy) ------
+
+resource "aws_iam_role" "kyverno_ecr_read" {
+  count = var.kyverno_ecr_repository_arn != null ? 1 : 0
+
+  name                 = "${var.cluster_name}-kyverno-ecr-read"
+  path                 = "/miniflux/"
+  assume_role_policy   = data.aws_iam_policy_document.pod_identity_trust.json
+  permissions_boundary = var.permissions_boundary_arn
+
+  tags = merge(var.tags, {
+    Name    = "${var.cluster_name}-kyverno-ecr-read"
+    Purpose = "kyverno-ecr-signature-verification"
+  })
+}
+
+data "aws_iam_policy_document" "kyverno_ecr_read" {
+  count = var.kyverno_ecr_repository_arn != null ? 1 : 0
+
+  statement {
+    sid       = "GetEcrAuthToken"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "ReadMinifluxEcrSignaturesOnly"
+    effect = "Allow"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
+      "ecr:DescribeImages",
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:ListImages",
+    ]
+    resources = [var.kyverno_ecr_repository_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "kyverno_ecr_read" {
+  count = var.kyverno_ecr_repository_arn != null ? 1 : 0
+
+  name   = "${var.cluster_name}-kyverno-ecr-read"
+  role   = aws_iam_role.kyverno_ecr_read[0].id
+  policy = data.aws_iam_policy_document.kyverno_ecr_read[0].json
+}
+
+resource "aws_eks_pod_identity_association" "kyverno_ecr_read" {
+  for_each = var.kyverno_ecr_repository_arn != null ? toset([
+    "kyverno-admission-controller",
+    "kyverno-background-controller",
+  ]) : toset([])
+
+  cluster_name    = module.eks.cluster_name
+  namespace       = "kyverno"
+  service_account = each.value
+  role_arn        = aws_iam_role.kyverno_ecr_read[0].arn
+
+  tags = var.tags
+}
