@@ -38,3 +38,22 @@ module "network" {
   permissions_boundary_arn = data.aws_iam_policy.miniflux_permissions_boundary.arn
   tags                     = module.tags.tags
 }
+
+module "eks" {
+  source = "../../../modules/aws-eks"
+
+  cluster_name                       = "miniflux-${var.env}"
+  kubernetes_version                 = var.kubernetes_version
+  vpc_id                             = module.network.vpc_id
+  private_subnet_ids                 = module.network.private_subnet_ids
+  endpoint_public_access_cidrs       = var.endpoint_public_access_cidrs
+  admin_principal_arn                = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:user/${var.admin_iam_user_name}"
+  permissions_boundary_arn           = data.aws_iam_policy.miniflux_permissions_boundary.arn
+  node_instance_types                = ["c7i-flex.large"]
+  node_min_size                      = 1
+  node_max_size                      = 3
+  node_desired_size                  = 2
+  log_retention_days                 = 7
+  pod_identity_smoke_test_bucket_arn = var.pod_identity_smoke_test_bucket_arn
+  tags                               = module.tags.tags
+}
