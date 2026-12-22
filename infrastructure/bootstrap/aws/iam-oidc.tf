@@ -41,6 +41,7 @@ data "aws_iam_policy_document" "miniflux_permissions_boundary" {
       "ec2:*",
       "ecr:*",
       "eks:*",
+      "eks-auth:AssumeRoleForPodIdentity",
       "elasticloadbalancing:*",
       "events:*",
       "guardduty:*",
