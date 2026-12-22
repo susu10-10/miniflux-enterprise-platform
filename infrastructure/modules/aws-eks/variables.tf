@@ -106,6 +106,12 @@ variable "pod_identity_smoke_test_bucket_arn" {
   default     = null
 }
 
+variable "kyverno_ecr_repository_arn" {
+  description = "Optional private ECR repository ARN granted read-only Pod Identity access for Kyverno signature/attestation verification."
+  type        = string
+  default     = null
+}
+
 variable "tags" {
   description = "Mandatory cost and ownership tags applied to all resources."
   type        = map(string)
