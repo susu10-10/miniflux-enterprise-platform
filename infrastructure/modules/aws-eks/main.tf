@@ -57,8 +57,7 @@ resource "aws_iam_role_policy_attachment" "ebs_csi" {
 module "eks" {
   # checkov:skip=CKV_AWS_39:Public endpoint is restricted to operator /32 CIDR (never 0.0.0.0/0); documented in docs/security-exceptions.md
   # checkov:skip=CKV_AWS_38:endpoint_public_access_cidrs is strictly validated to reject 0.0.0.0/0 (docs/security-exceptions.md)
-  source  = "terraform-aws-modules/eks/aws"
-  version = "21.30.2"
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git?ref=25c846a384bc66d16cc801d2f851431deb38de5d" # v21.30.2
 
   name               = var.cluster_name
   kubernetes_version = var.kubernetes_version
