@@ -4,3 +4,4 @@ resources:
   - disallow-latest-tag.yaml
   - require-request-limits.yaml
   - restrict-image-registries.yaml
+  - verify-ecr-cosign-signature.yaml
