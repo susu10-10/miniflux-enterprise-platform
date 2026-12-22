@@ -30,3 +30,8 @@ patches:
       - op: add
         path: /spec/volumeClaimTemplates/0/spec/storageClassName
         value: gp3
+
+images:
+  - name: miniflux/miniflux
+    newName: 716542960555.dkr.ecr.us-east-1.amazonaws.com/miniflux
+    digest: sha256:f9c5bd1b784cb632501f3b15d696e66fd1fbbcab7a707f970afdb9746d266c72
