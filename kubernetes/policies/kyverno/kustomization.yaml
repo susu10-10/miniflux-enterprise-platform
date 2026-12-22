@@ -3,4 +3,4 @@ kind: Kustomization
 resources:
   - disallow-latest-tag.yaml
   - require-request-limits.yaml
-  - allow-verified-img.yaml
+  - restrict-image-registries.yaml
