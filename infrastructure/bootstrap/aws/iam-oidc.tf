@@ -113,6 +113,28 @@ data "aws_iam_policy_document" "miniflux_permissions_boundary" {
   }
 
   statement {
+    sid    = "ReadAwsManagedEksAmiSsmParams"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ssm:*::parameter/aws/service/eks/optimized-ami/*",
+    ]
+  }
+
+  statement {
+    sid    = "AllowReadOwnCiApplyRole"
+    effect = "Allow"
+    actions = [
+      "iam:GetRole",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/gha-apply",
+    ]
+  }
+
+  statement {
     sid    = "AllowServiceLinkedRolesForPlatform"
     effect = "Allow"
     actions = [
@@ -455,6 +477,28 @@ data "aws_iam_policy_document" "gha_apply_bounded" {
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/*",
+    ]
+  }
+
+  statement {
+    sid    = "ReadAwsManagedEksAmiSsmParams"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ssm:*::parameter/aws/service/eks/optimized-ami/*",
+    ]
+  }
+
+  statement {
+    sid    = "AllowReadOwnCiApplyRole"
+    effect = "Allow"
+    actions = [
+      "iam:GetRole",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/gha-apply",
     ]
   }
 

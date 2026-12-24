@@ -16,6 +16,11 @@ on:
         required: false
         default: ""
         type: string
+      operator_ip_cidr:
+        description: "Optional operator /32 CIDR override for EKS public endpoint (e.g. 197.211.254.197/32)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -68,18 +73,29 @@ jobs:
       - name: Run Terraform Plan and ${{ inputs.action }}
         env:
           TF_ACTION: ${{ inputs.action }}
+          OPERATOR_IP_CIDR: ${{ inputs.operator_ip_cidr }}
         run: |
           set -euo pipefail
           cd infrastructure/aws/envs/dev
+          if [[ -n "${OPERATOR_IP_CIDR}" ]]; then
+            export TF_VAR_endpoint_public_access_cidrs="[\"${OPERATOR_IP_CIDR}\"]"
+          fi
           terraform init -input=false -no-color
 
+          set +e
           if [[ "${TF_ACTION}" == "destroy" ]]; then
             terraform plan -destroy -input=false -no-color -out=tf.plan > /tmp/tf-plan.txt 2>&1
           else
             terraform plan -input=false -no-color -out=tf.plan > /tmp/tf-plan.txt 2>&1
           fi
+          PLAN_RC=$?
+          set -e
 
           sed -E 's/[0-9]{12}/<REDACTED>/g' /tmp/tf-plan.txt
+          if [[ "${PLAN_RC}" -ne 0 ]]; then
+            exit "${PLAN_RC}"
+          fi
+
           terraform apply -input=false -no-color tf.plan 2>&1 | sed -E 's/[0-9]{12}/<REDACTED>/g'
           rm -f tf.plan
 
