@@ -33,11 +33,15 @@ resource "aws_ecr_lifecycle_policy" "miniflux" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep only the 10 most recent image and Cosign artifact manifests"
+        # Why 50, not 10: each release stores the image plus its Cosign signature
+        # and SBOM attestation, so 10 artifacts can be only about 3 releases. The
+        # count can expire the digest aws-dev still runs, or its signature, and then
+        # Kyverno denies new pods. 50 artifacts of ~20 MB cost cents a month.
+        description  = "Keep the 50 most recent image and Cosign artifact manifests"
         selection = {
           tagStatus   = "any"
           countType   = "imageCountMoreThan"
-          countNumber = 10
+          countNumber = 50
         }
         action = {
           type = "expire"
