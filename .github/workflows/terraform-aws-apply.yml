@@ -105,12 +105,16 @@ jobs:
           set -euo pipefail
           EKS_COUNT="$(aws eks list-clusters --query 'length(clusters)' --output text)"
           VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:Project,Values=miniflux-platform --query 'length(Volumes)' --output text)"
+          # Why: volumes the EBS CSI driver makes for PVCs (Postgres on gp3) don't get
+          # Terraform's default tags, so the Project filter above can't see them. The
+          # driver tags every volume it creates with ebs.csi.aws.com/cluster=true.
+          CSI_VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:ebs.csi.aws.com/cluster,Values=true --query 'length(Volumes)' --output text)"
           LB_COUNT="$(aws elbv2 describe-load-balancers --query 'length(LoadBalancers)' --output text)"
           NAT_COUNT="$(aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available --query 'length(NatGateways)' --output text)"
           EIP_COUNT="$(aws ec2 describe-addresses --query 'length(Addresses)' --output text)"
           VPC_COUNT="$(aws ec2 describe-vpcs --filters Name=tag:Project,Values=miniflux-platform --query 'length(Vpcs)' --output text)"
-          echo "Post-destroy leftovers — EKS: ${EKS_COUNT}, EBS Vols: ${VOL_COUNT}, LBs: ${LB_COUNT}, NAT GWs: ${NAT_COUNT}, EIPs: ${EIP_COUNT}, VPCs: ${VPC_COUNT}"
-          if [[ "${EKS_COUNT}" != "0" || "${VOL_COUNT}" != "0" || "${LB_COUNT}" != "0" || "${NAT_COUNT}" != "0" || "${EIP_COUNT}" != "0" || "${VPC_COUNT}" != "0" ]]; then
+          echo "Post-destroy leftovers — EKS: ${EKS_COUNT}, EBS Vols: ${VOL_COUNT}, CSI Vols: ${CSI_VOL_COUNT}, LBs: ${LB_COUNT}, NAT GWs: ${NAT_COUNT}, EIPs: ${EIP_COUNT}, VPCs: ${VPC_COUNT}"
+          if [[ "${EKS_COUNT}" != "0" || "${VOL_COUNT}" != "0" || "${CSI_VOL_COUNT}" != "0" || "${LB_COUNT}" != "0" || "${NAT_COUNT}" != "0" || "${EIP_COUNT}" != "0" || "${VPC_COUNT}" != "0" ]]; then
             echo "::error::Non-zero leftovers detected after destroy!"
             exit 1
           fi
