@@ -32,11 +32,11 @@ resource "aws_ecr_lifecycle_policy" "miniflux" {
   policy = jsonencode({
     rules = [
       {
-        rulePriority = 1
         # Why 50, not 10: each release stores the image plus its Cosign signature
         # and SBOM attestation, so 10 artifacts can be only about 3 releases. The
         # count can expire the digest aws-dev still runs, or its signature, and then
         # Kyverno denies new pods. 50 artifacts of ~20 MB cost cents a month.
+        rulePriority = 1
         description  = "Keep the 50 most recent image and Cosign artifact manifests"
         selection = {
           tagStatus   = "any"
