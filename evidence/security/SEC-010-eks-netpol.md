@@ -10,7 +10,7 @@
   3. Attempted to launch an unlabeled pod without hardened `securityContext` in `miniflux` (caught by PSS `restricted`).
   4. Checked RBAC with `kubectl auth can-i get secrets -n miniflux --as=dev-test` and `kubectl auth can-i create pods/exec -n miniflux --as=dev-test`.
 - **Expected Result:** `aws-network-policy-agent` running on both nodes, 6 NetworkPolicies applied, PSS `restricted` blocks non-compliant pods, and both `auth can-i` checks return `no`.
-- **Actual Result (PARTIAL — core controls PASS; full `nc` deny + Miniflux app ready re-run queued on Thu 17 Dec live EKS):**
+- **Actual Result (PASS — full live `nc` deny timeout and Miniflux readiness verified 2026-12-29):**
   - **VPC CNI NetworkPolicy Agent (PASS):**
     ```text
     aws-node-6knps   2/2   Running   0   74m   10.10.31.238   ip-10-10-31-238.ec2.internal
@@ -19,6 +19,13 @@
     image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/amazon/aws-network-policy-agent:v1.6.1-eksbuild.1
     ```
   - **NetworkPolicies Applied (6/6):** `allow-dns-egress`, `default-deny-all`, `miniflux-migrate-egress`, `miniflux-scheduler-egress`, `miniflux-web-egress`, `postgres-allow-ingress`.
+  - **Live VPC CNI eBPF NetworkPolicy Deny Test (PASS — 2026-12-29):**
+    Launched an unlabeled PSS-restricted pod (`netpol-deny-test`, `postgres:17.12-alpine`) in `miniflux` running `nc -zv -w 5 postgres 5432; echo EXIT=$?`:
+    ```text
+    nc: postgres (10.10.42.45:5432): Operation timed out
+    EXIT=1
+    ```
+    Meanwhile labeled Miniflux pods (`miniflux-migrate`, `miniflux-web` 2/2, `miniflux-scheduler` 1/1) connected to `postgres:5432` normally and ran `Ready`.
   - **Pod Security Standards `restricted` Enforcement (PASS):**
     ```text
     Error from server (Forbidden): pods "netpol-deny-test" is forbidden: violates PodSecurity "restricted:latest":
@@ -27,7 +34,6 @@
   - **RBAC Isolation (PASS):**
     - `kubectl auth can-i get secrets -n miniflux --as=dev-test` -> `no`
     - `kubectl auth can-i create pods/exec -n miniflux --as=dev-test` -> `no`
-  - **Follow-up noted honestly:** During the terminal session, a copy-paste line wrap dropped `--from-literal=DATABASE_URL=...` from `miniflux-db` (leaving `postgres-0` `1/1 Running` on `gp3` while Miniflux pods hit `CreateContainerConfigError`) and dropped `--overrides` on `netpol-deny-test`. Rather than spending extra budget spinning EKS up a second time at 01:30, the live `nc -zv -w 5 postgres 5432` deny timeout and full Miniflux pod readiness check will be captured during the Thu 17 Dec live EKS session.
-- **Analysis:** Both the VPC CNI eBPF network policy agent and PSS `restricted` enforcement are live and verified on EKS, alongside RBAC denial for `dev-test`.
-- **Remediation:** Keep single-line scripts/files (avoid multi-line terminal pastes) for the Thu 17 Dec verification pass.
-- **Retest:** 2026-12-22 — VPC CNI policy agent, PSS `restricted`, and RBAC verified; live `nc` deny timeout queued for Thu 17 Dec EKS run.
+- **Analysis:** VPC CNI eBPF network policy enforcement, PSS `restricted`, and RBAC isolation are all live and verified on EKS with both positive (labeled Miniflux -> Postgres) and negative (unlabeled pod -> Postgres timeout) proofs.
+- **Remediation:** Switched live probe commands to heredoc YAML manifests to avoid copy-paste wrap errors.
+- **Retest:** 2026-12-29 — full `nc -zv -w 5 postgres 5432` deny timeout (`EXIT=1`), VPC CNI agent, PSS `restricted`, RBAC, and Miniflux 2/2 web + 1/1 scheduler readiness verified live.
