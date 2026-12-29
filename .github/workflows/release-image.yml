@@ -189,7 +189,9 @@ jobs:
 
           path = pathlib.Path("kubernetes/overlays/aws-dev/kustomization.yaml")
           text = path.read_text()
-          text = re.sub(r"\nimages:\n[\s\S]*\Z", "\n", text).rstrip() + "\n"
+          # Remove only the existing images: block (its indented lines), not
+          # everything after it, so keys added later (patches, labels) survive.
+          text = re.sub(r"\nimages:\n(?:[ \t]+.*\n?)*", "\n", text).rstrip() + "\n"
           block = (
               "\nimages:\n"
               "  - name: miniflux/miniflux\n"

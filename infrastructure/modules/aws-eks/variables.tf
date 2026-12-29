@@ -47,6 +47,14 @@ variable "endpoint_public_access_cidrs" {
     condition     = alltrue([for cidr in var.endpoint_public_access_cidrs : can(cidrhost(cidr, 0))])
     error_message = "Every entry in endpoint_public_access_cidrs must be a valid IPv4 CIDR block."
   }
+
+  # Why: only rejecting the exact string "0.0.0.0/0" still lets "0.0.0.0/1" or a
+  # whole office range through. The design (ADR-008) is one operator IP, so each
+  # entry must be a single host (/32).
+  validation {
+    condition     = alltrue([for cidr in var.endpoint_public_access_cidrs : endswith(cidr, "/32")])
+    error_message = "Every entry in endpoint_public_access_cidrs must be a single operator IP (/32)."
+  }
 }
 
 variable "admin_principal_arn" {
