@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/namespaces
+  - ../../base
+  - ../../policies/network-rbac
+  - rds-egress-netpol.yaml
+  - secretstore.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: miniflux-web
+      namespace: miniflux
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BASE_URL
+          value: http://localhost:8080
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: METRICS_ALLOWED_NETWORKS
+          value: "10.30.0.0/16,127.0.0.1/8"
+
+images:
+  - name: miniflux/miniflux
+    newName: 716542960555.dkr.ecr.us-east-1.amazonaws.com/miniflux
+    digest: sha256:f9c5bd1b784cb632501f3b15d696e66fd1fbbcab7a707f970afdb9746d266c72
