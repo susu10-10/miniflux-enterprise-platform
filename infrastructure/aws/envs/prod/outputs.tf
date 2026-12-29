@@ -52,3 +52,28 @@ output "ebs_csi_role_arn" {
   description = "Pod Identity IAM role ARN for aws-ebs-csi-driver."
   value       = module.eks.ebs_csi_role_arn
 }
+
+output "db_instance_id" {
+  description = "RDS PostgreSQL instance identifier."
+  value       = module.postgres.db_instance_id
+}
+
+output "db_endpoint" {
+  description = "RDS PostgreSQL endpoint (host:port)."
+  value       = module.postgres.db_endpoint
+}
+
+output "db_address" {
+  description = "RDS PostgreSQL hostname."
+  value       = module.postgres.db_address
+}
+
+output "db_master_user_secret_arn" {
+  description = "ARN of the RDS-managed Secrets Manager secret."
+  value       = module.postgres.db_master_user_secret_arn
+}
+
+output "eso_secrets_read_role_arn" {
+  description = "Pod Identity IAM role ARN bound to external-secrets/external-secrets."
+  value       = aws_iam_role.eso_secrets_read.arn
+}
