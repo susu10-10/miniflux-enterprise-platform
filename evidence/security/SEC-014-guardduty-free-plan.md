@@ -20,15 +20,17 @@
         "TimeLoggingStopped": ""
     }
     ```
-  - Delivered S3 log files (`aws s3 ls s3://miniflux-ep-cloudtrail-susu10-10/AWSLogs/ --recursive`, redacted):
+  - Delivered S3 log files and SHA-256 digest files (`aws s3 ls s3://miniflux-ep-cloudtrail-susu10-10/AWSLogs/ --recursive`, redacted):
     ```text
     2026-12-29 22:52:39   28156 AWSLogs/<AWS_ACCOUNT_ID>/CloudTrail/us-east-1/2026/12/29/<AWS_ACCOUNT_ID>_CloudTrail_us-east-1_20261229T2055Z_30x6XPYJDW1pwLyr.json.gz
     2026-12-29 22:57:39   25618 AWSLogs/<AWS_ACCOUNT_ID>/CloudTrail/us-east-1/2026/12/29/<AWS_ACCOUNT_ID>_CloudTrail_us-east-1_20261229T2100Z_2HnEhMJkstvQAh0a.json.gz
+    2026-12-29 21:54:09    2717 AWSLogs/<AWS_ACCOUNT_ID>/CloudTrail-Digest/us-east-1/2026/12/29/<AWS_ACCOUNT_ID>_CloudTrail-Digest_us-east-1_miniflux-management-trail_us-east-1_20261229T195213Z.json.gz
+    2026-12-29 22:53:54    3129 AWSLogs/<AWS_ACCOUNT_ID>/CloudTrail-Digest/us-east-1/2026/12/29/<AWS_ACCOUNT_ID>_CloudTrail-Digest_us-east-1_miniflux-management-trail_us-east-1_20261229T205213Z.json.gz
     ```
   - GuardDuty API check returned:
     ```text
     aws: [ERROR]: An error occurred (SubscriptionRequiredException) when calling the ListDetectors operation: The AWS Access Key Id needs a subscription for the service
     ```
-- **Analysis:** CloudTrail is actively logging management events and delivering compressed log files to S3 at `$0`. SHA-256 log-file validation is enabled in Terraform, but digest delivery was not included in this capture. GuardDuty returned `SubscriptionRequiredException`, showing GuardDuty is not subscribed on this account. We kept this account strictly within its existing free-plan boundaries rather than subscribing or risking plan changes, and documented the API response honestly.
+- **Analysis:** CloudTrail is actively logging management events and delivering both compressed event logs and hourly SHA-256 `CloudTrail-Digest` files to S3 at `$0`. GuardDuty returned `SubscriptionRequiredException`, showing GuardDuty is not subscribed on this account. We kept this account strictly within its existing free-plan boundaries rather than subscribing or risking plan changes, and documented the API response honestly.
 - **Remediation:** Keep CloudTrail active in `bootstrap/aws` for IAM Access Analyzer tightening on 31 Dec; in a subscribed production account, enable `aws_guardduty_detector` with EKS audit log and RDS protection features.
 - **Retest:** 2026-12-29 (CloudTrail `IsLogging: true` and S3 log delivery verified live; GuardDuty subscription status confirmed via AWS CLI).
