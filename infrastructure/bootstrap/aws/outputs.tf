@@ -14,12 +14,12 @@ output "oidc_provider_arn" {
 }
 
 output "gha_plan_role_arn" {
-  description = "ARN of the GitHub Actions read-only plan role (trusted on pull_request)."
+  description = "ARN of the GitHub Actions read-only plan role (trusted on pull_request and refs/heads/main for scheduled drift checks)."
   value       = aws_iam_role.gha_plan.arn
 }
 
 output "gha_apply_role_arn" {
-  description = "ARN of the GitHub Actions bounded apply role (trusted on environment:dev)."
+  description = "ARN of the GitHub Actions bounded apply role (trusted on environment:dev and main-only environment:dev-destroy)."
   value       = aws_iam_role.gha_apply.arn
 }
 
