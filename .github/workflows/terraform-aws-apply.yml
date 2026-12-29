@@ -17,7 +17,7 @@ on:
         default: ""
         type: string
       operator_ip_cidr:
-        description: "Optional operator /32 CIDR override for EKS public endpoint (e.g. 197.211.254.197/32)"
+        description: "Optional operator CIDR override (/22-/32) for EKS public endpoint (e.g. 197.211.252.0/22)"
         required: false
         default: ""
         type: string
