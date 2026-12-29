@@ -103,17 +103,19 @@ jobs:
         if: inputs.action == 'destroy'
         run: |
           set -euo pipefail
-          EKS_COUNT="$(aws eks list-clusters --query "length(clusters[?starts_with(@, 'miniflux-')])" --output text)"
-          RDS_COUNT="$(aws rds describe-db-instances --query "length(DBInstances[?starts_with(DBInstanceIdentifier, 'miniflux-')])" --output text)"
-          VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:Project,Values=miniflux-platform --query 'length(Volumes)' --output text)"
+          EKS_COUNT="$(aws eks list-clusters --query "length(clusters[?@ == 'miniflux-dev'])" --output text)"
+          RDS_COUNT="$(aws rds describe-db-instances --query "length(DBInstances[?starts_with(DBInstanceIdentifier, 'miniflux-dev-')])" --output text)"
+          VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:Project,Values=miniflux-platform Name=tag:Env,Values=dev --query 'length(Volumes)' --output text)"
           # Why: volumes the EBS CSI driver makes for PVCs (Postgres on gp3) don't get
           # Terraform's default tags, so the Project filter above can't see them. The
           # driver tags every volume it creates with ebs.csi.aws.com/cluster=true.
+          # That tag isn't env-scoped (the driver adds no cluster or Env tag by default),
+          # so a running staging or prod PVC volume also counts here.
           CSI_VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:ebs.csi.aws.com/cluster,Values=true --query 'length(Volumes)' --output text)"
-          LB_COUNT="$(aws elbv2 describe-load-balancers --query "length(LoadBalancers[?starts_with(LoadBalancerName, 'miniflux-')])" --output text)"
-          NAT_COUNT="$(aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available Name=tag:Project,Values=miniflux-platform --query 'length(NatGateways)' --output text)"
-          EIP_COUNT="$(aws ec2 describe-addresses --filters Name=tag:Project,Values=miniflux-platform --query 'length(Addresses)' --output text)"
-          VPC_COUNT="$(aws ec2 describe-vpcs --filters Name=tag:Project,Values=miniflux-platform --query 'length(Vpcs)' --output text)"
+          LB_COUNT="$(aws elbv2 describe-load-balancers --query "length(LoadBalancers[?starts_with(LoadBalancerName, 'miniflux-dev')])" --output text)"
+          NAT_COUNT="$(aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available Name=tag:Project,Values=miniflux-platform Name=tag:Env,Values=dev --query 'length(NatGateways)' --output text)"
+          EIP_COUNT="$(aws ec2 describe-addresses --filters Name=tag:Project,Values=miniflux-platform Name=tag:Env,Values=dev --query 'length(Addresses)' --output text)"
+          VPC_COUNT="$(aws ec2 describe-vpcs --filters Name=tag:Project,Values=miniflux-platform Name=tag:Env,Values=dev --query 'length(Vpcs)' --output text)"
           echo "Post-destroy leftovers — EKS: ${EKS_COUNT}, RDS: ${RDS_COUNT}, EBS Vols: ${VOL_COUNT}, CSI Vols: ${CSI_VOL_COUNT}, LBs: ${LB_COUNT}, NAT GWs: ${NAT_COUNT}, EIPs: ${EIP_COUNT}, VPCs: ${VPC_COUNT}"
           if [[ "${EKS_COUNT}" != "0" || "${RDS_COUNT}" != "0" || "${VOL_COUNT}" != "0" || "${CSI_VOL_COUNT}" != "0" || "${LB_COUNT}" != "0" || "${NAT_COUNT}" != "0" || "${EIP_COUNT}" != "0" || "${VPC_COUNT}" != "0" ]]; then
             echo "::error::Non-zero leftovers detected after destroy!"
