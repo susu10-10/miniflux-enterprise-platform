@@ -238,7 +238,10 @@ data "aws_iam_policy_document" "gha_plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${local.github_oidc_sub_prefix}:pull_request"]
+      values = [
+        "${local.github_oidc_sub_prefix}:pull_request",
+        "${local.github_oidc_sub_prefix}:ref:refs/heads/main",
+      ]
     }
   }
 }
@@ -343,7 +346,10 @@ data "aws_iam_policy_document" "gha_apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${local.github_oidc_sub_prefix}:environment:${var.github_apply_environment}"]
+      values = [
+        "${local.github_oidc_sub_prefix}:environment:${var.github_apply_environment}",
+        "${local.github_oidc_sub_prefix}:environment:dev-destroy",
+      ]
     }
   }
 }
