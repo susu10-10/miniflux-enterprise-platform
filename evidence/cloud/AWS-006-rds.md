@@ -1,7 +1,7 @@
 # AWS-006: Private RDS PostgreSQL 17 with Secrets-Free Terraform
 
 - **Experiment ID:** AWS-006
-- **Objective:** To run Miniflux on a private Amazon RDS PostgreSQL 17 instance with encrypted storage, TLS enforced at the database level, automated backups enabled, and no database password stored in Git or Terraform state.
+- **Objective:** To run Miniflux on a private Amazon RDS PostgreSQL 17 instance with encrypted storage, `rds.force_ssl = 1` configured in the DB parameter group, client-side TLS (`sslmode=require`), automated backups enabled, and no database password stored in Git or Terraform state.
 - **Hypothesis:** Terraform creates a private `db.t4g.micro` PostgreSQL 17.12 instance with `manage_master_user_password = true`, leaves `password` as `null` in remote Terraform state, and lets Miniflux migrate and serve traffic over TLS (`sslmode=require`).
 - **Environment:** AWS `us-east-1`, Terraform `1.15.8`, EKS `miniflux-dev` (`1.36`), RDS `miniflux-dev-postgres` (`17.12`, `db.t4g.micro`), CI apply run `52604562250`, date `2026-12-29`.
 - **Test:**
@@ -39,7 +39,8 @@
     pod/miniflux-web-7bc9f646b-wc4kv        1/1        Running
     pod/miniflux-web-7bc9f646b-wmrwc        1/1        Running
     ```
-  - Both `miniflux-web` pods logged `{"level":"INFO","msg":"Starting HTTP server","listen_address":"0.0.0.0:8080"}` and handled `13,894` HTTP requests with `0` errors during `PERF-001`.
+  - Both `miniflux-web` pods logged `{"level":"INFO","msg":"Starting HTTP server","listen_address":"0.0.0.0:8080"}` and handled `13,894` HTTP requests with `0` errors during `PERF-001` (`evidence/performance/PERF-001-eks-k6.json`).
+  - Note on TLS scope: `rds.force_ssl = 1` is set in Terraform (`aws_db_parameter_group.this`) and attached to `miniflux-dev-postgres`, and the live runtime proof verified client-side TLS (`sslmode=require` in the ESO-rendered `DATABASE_URL`). Server-side `pg_stat_ssl` / `describe-db-parameters` verification was not dumped separately before teardown.
 - **Analysis:** The first apply (`52598930695`) hit an AWS Free Account Plan limit when `backup_retention_period` was set to `7` (`FreeTierRestrictionError: The specified backup retention period exceeds the maximum available to free tier customers`). Lowering `dev` to `backup_retention_period = 1` and `max_allocated_storage = 0` (while keeping `7` days and `50 GiB` in `prod`) passed immediately while still keeping automated backups and PITR active.
 - **Remediation:** Merged the `dev` Free Plan RDS setting in PR #84 and documented `AVD-AWS-0077` in `docs/security-exceptions.md`.
 - **Retest:** 2026-12-29 (run `52604562250` passed and Miniflux ran against private RDS with `sslmode=require`).
