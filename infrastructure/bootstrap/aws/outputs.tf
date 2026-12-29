@@ -42,3 +42,18 @@ output "gha_ecr_push_role_arn" {
   description = "ARN of the GitHub Actions OIDC role permitted to push/sign Miniflux images from refs/heads/main only."
   value       = aws_iam_role.gha_ecr_push.arn
 }
+
+output "cloudtrail_name" {
+  description = "Name of the multi-region CloudTrail management-events trail."
+  value       = aws_cloudtrail.management.name
+}
+
+output "cloudtrail_arn" {
+  description = "ARN of the multi-region CloudTrail management-events trail."
+  value       = aws_cloudtrail.management.arn
+}
+
+output "cloudtrail_bucket_name" {
+  description = "S3 bucket storing CloudTrail management-event logs."
+  value       = aws_s3_bucket.cloudtrail.bucket
+}
