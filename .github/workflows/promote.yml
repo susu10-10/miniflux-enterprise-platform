@@ -1,0 +1,111 @@
+name: Promote Signed Image (GitOps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Target AWS environment to promote into (dev -> staging, staging -> prod)"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitops-promote-${{ inputs.target_env }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote to aws-${{ inputs.target_env }}
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target_env }}
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Copy pinned signed digest and open promotion PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_ENV: ${{ inputs.target_env }}
+          RUN_NUM: ${{ github.run_number }}
+          TRIGGERED_BY: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          if [[ "${TARGET_ENV}" == "staging" ]]; then
+            SOURCE_ENV="dev"
+          elif [[ "${TARGET_ENV}" == "prod" ]]; then
+            SOURCE_ENV="staging"
+          else
+            echo "::error::Unsupported target_env: ${TARGET_ENV}"
+            exit 1
+          fi
+
+          SOURCE_FILE="kubernetes/overlays/aws-${SOURCE_ENV}/kustomization.yaml"
+          TARGET_FILE="kubernetes/overlays/aws-${TARGET_ENV}/kustomization.yaml"
+          PROMOTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          export SOURCE_FILE TARGET_FILE
+          DIGEST="$(python3 - <<'PY'
+          import os, pathlib, re, sys
+
+          src = pathlib.Path(os.environ["SOURCE_FILE"]).read_text()
+          m_name = re.search(r"newName:\s*(\S+)", src)
+          m_dig = re.search(r"digest:\s*(sha256:[0-9a-f]{64})", src)
+          if not m_name or not m_dig:
+              sys.exit("Source kustomization.yaml is missing newName or sha256 digest.")
+
+          repo = m_name.group(1)
+          digest = m_dig.group(1)
+
+          dst_path = pathlib.Path(os.environ["TARGET_FILE"])
+          dst = dst_path.read_text()
+          dst = re.sub(r"\nimages:\n(?:[ \t]+.*\n?)*", "\n", dst).rstrip() + "\n"
+          block = (
+              "\nimages:\n"
+              "  - name: miniflux/miniflux\n"
+              f"    newName: {repo}\n"
+              f"    digest: {digest}\n"
+          )
+          dst_path.write_text(dst + block)
+          print(digest)
+          PY
+          )"
+
+          if git diff --quiet "${TARGET_FILE}"; then
+            echo "aws-${TARGET_ENV} already runs ${DIGEST}; no promotion PR needed."
+            exit 0
+          fi
+
+          SHORT_DIG="${DIGEST:7:12}"
+          BRANCH="chore/promote-${TARGET_ENV}-${SHORT_DIG}-${RUN_NUM}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${BRANCH}"
+          git add "${TARGET_FILE}"
+          git commit -m "chore(k8s): promote aws-${SOURCE_ENV} digest ${SHORT_DIG} to aws-${TARGET_ENV}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+
+          {
+            printf 'Automated GitOps digest promotion (aws-%s -> aws-%s).\n\n' "${SOURCE_ENV}" "${TARGET_ENV}"
+            printf -- '- **Promoted digest:** %s\n' "${DIGEST}"
+            printf -- '- **Promotion UTC timestamp:** %s\n' "${PROMOTED_AT}"
+            printf -- '- **Triggered by:** @%s\n' "${TRIGGERED_BY}"
+            printf -- '- **Policy check:** Same immutable sha256 artifact built once in release-image.yml and signed keylessly with Cosign.\n'
+          } > /tmp/promote-pr-body.md
+
+          gh pr create \
+            --base main \
+            --head "${BRANCH}" \
+            --title "chore(k8s): promote miniflux ${SHORT_DIG} from aws-${SOURCE_ENV} to aws-${TARGET_ENV}" \
+            --label "aws,k8s,ci" \
+            --body-file /tmp/promote-pr-body.md
