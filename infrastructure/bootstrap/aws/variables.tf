@@ -76,3 +76,14 @@ variable "ecr_repository_name" {
     error_message = "ecr_repository_name must be lowercase letters, digits, dots, underscores, slashes, or hyphens."
   }
 }
+
+variable "cloudtrail_bucket_name" {
+  description = "Globally unique S3 bucket name for CloudTrail management-event logs."
+  type        = string
+  default     = "miniflux-ep-cloudtrail-susu10-10"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.cloudtrail_bucket_name))
+    error_message = "cloudtrail_bucket_name must be 3-63 lowercase letters, digits, or hyphens."
+  }
+}
