@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: miniflux-rds-egress
-  namespace: miniflux
+  namespace: miniflux-prod
 spec:
   podSelector:
     matchLabels:
