@@ -12,7 +12,17 @@
 - **Expected Result:** Pod Identity workloads authenticate keylessly and succeed; `pod-id-neg` fails with `NoCredentials`.
 - **Actual Result:**
   - **Live Workload Pod Identity (`aws-ebs-csi-driver`, PASS):** Initially failed with `AccessDeniedException` on `eks-auth:AssumeRoleForPodIdentity` (blocked by `miniflux-permissions-boundary`). After adding `eks-auth:AssumeRoleForPodIdentity` to the boundary, both `ebs-csi-controller` pods went `6/6 Running` and provisioned the `gp3` EBS volume for `postgres-0` with zero static keys.
-  - **Positive Smoke Pod (`pod-id-pos`, PASS exit 0):** Pod ran to clean completion and deleted without error (`kubectl run -i` exited before flushing stdout; will re-capture explicit redacted `get-caller-identity` + `s3 ls` stdout during the Thu 17 Dec live EKS session at `$0` extra spin-up cost).
+  - **Positive Smoke Pod (`pod-id-pos`, PASS — explicit stdout captured 2026-12-29):**
+    ```text
+    {
+        "UserId": "AROA2NVKJ4OVUDNL5V3QN:eks-miniflux-d-pod-id-pos-3182911b-5977-427e-b475-7afa3bfa4eaf",
+        "Account": "<AWS_ACCOUNT_ID>",
+        "Arn": "arn:aws:sts::<AWS_ACCOUNT_ID>:assumed-role/miniflux-dev-pod-identity-smoke-test/eks-miniflux-d-pod-id-pos-3182911b-5977-427e-b475-7afa3bfa4eaf"
+    }
+                               PRE aws/
+                               PRE bootstrap/
+    ```
+    Also verified live on Kyverno `kyverno-admission-controller` assuming `/miniflux/miniflux-dev-kyverno-ecr-read` via Pod Identity (`AWS_CONTAINER_CREDENTIALS_FULL_URI` + `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`) to verify private ECR Cosign signatures in `SEC-011` and `SEC-012`.
   - **Negative Smoke Pod (`pod-id-neg`, PASS — blocked):**
     ```text
     aws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials.
@@ -21,4 +31,4 @@
     Confirmed both that the `default` ServiceAccount has no Pod Identity credentials AND that `http_put_response_hop_limit = 1` blocked fallback to the EC2 worker node's IAM instance profile.
 - **Analysis:** Testing Pod Identity live under a real IAM Permissions Boundary caught a subtle AWS IAM detail: `eks-auth:AssumeRoleForPodIdentity` is in a separate `eks-auth:` service prefix not covered by `eks:*`. Fixing the boundary in `infrastructure/bootstrap/aws/iam-oidc.tf` kept strict least privilege while enabling Pod Identity across all worker nodes.
 - **Remediation:** Added `"eks-auth:AssumeRoleForPodIdentity"` strictly to `miniflux_permissions_boundary` (not `gha-apply`) and kept `hop_limit = 1` on all EKS worker nodes.
-- **Retest:** 2026-12-22 — `aws-ebs-csi-driver` Pod Identity + `pod-id-neg` `NoCredentials` verified live; explicit `pod-id-pos` stdout capture queued for Thu 17 Dec EKS run.
+- **Retest:** 2026-12-29 — `pod-id-pos` explicit stdout, `aws-ebs-csi-driver` Pod Identity, `kyverno-ecr-read` Pod Identity, and `pod-id-neg` `NoCredentials` all verified live.
