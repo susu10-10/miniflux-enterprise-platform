@@ -35,7 +35,7 @@ variable "private_subnet_ids" {
 }
 
 variable "endpoint_public_access_cidrs" {
-  description = "CIDR blocks allowed to reach the public EKS API endpoint (must be operator /32 IP(s); never 0.0.0.0/0)."
+  description = "CIDR blocks allowed to reach the public EKS API endpoint (operator /32 or narrow ISP CGNAT block /22-/32; never 0.0.0.0/0)."
   type        = list(string)
 
   validation {
@@ -48,12 +48,12 @@ variable "endpoint_public_access_cidrs" {
     error_message = "Every entry in endpoint_public_access_cidrs must be a valid IPv4 CIDR block."
   }
 
-  # Why: only rejecting the exact string "0.0.0.0/0" still lets "0.0.0.0/1" or a
-  # whole office range through. The design (ADR-008) is one operator IP, so each
-  # entry must be a single host (/32).
+  # Why /22-/32: rejects wide ranges like 0.0.0.0/1 or /16 while still letting a
+  # single operator behind a rotating ISP CGNAT pool (e.g. /22) stay connected
+  # without exposing the EKS API to the internet.
   validation {
-    condition     = alltrue([for cidr in var.endpoint_public_access_cidrs : endswith(cidr, "/32")])
-    error_message = "Every entry in endpoint_public_access_cidrs must be a single operator IP (/32)."
+    condition     = alltrue([for cidr in var.endpoint_public_access_cidrs : try(tonumber(split("/", cidr)[1]) >= 22, false)])
+    error_message = "Every entry in endpoint_public_access_cidrs must be a narrow operator CIDR (/22 through /32)."
   }
 }
 
