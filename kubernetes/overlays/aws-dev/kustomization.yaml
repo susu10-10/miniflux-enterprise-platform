@@ -1,11 +1,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - storageclass-gp3.yaml
   - ../../base/namespaces
   - ../../base
-  - ../../base/in-cluster-postgres
   - ../../policies/network-rbac
+  - rds-egress-netpol.yaml
+  - secretstore.yaml
 patches:
   - target:
       kind: Deployment
@@ -22,14 +22,6 @@ patches:
         value:
           name: METRICS_ALLOWED_NETWORKS
           value: "10.10.0.0/16,127.0.0.1/8"
-  - target:
-      kind: StatefulSet
-      name: postgres
-      namespace: miniflux
-    patch: |-
-      - op: add
-        path: /spec/volumeClaimTemplates/0/spec/storageClassName
-        value: gp3
 
 images:
   - name: miniflux/miniflux
