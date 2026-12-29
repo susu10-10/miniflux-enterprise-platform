@@ -13,7 +13,7 @@ spec:
     path: kubernetes/overlays/aws-staging
   destination:
     server: https://kubernetes.default.svc
-    namespace: miniflux
+    namespace: miniflux-staging
   syncPolicy:
     automated:
       prune: true

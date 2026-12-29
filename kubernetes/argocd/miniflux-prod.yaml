@@ -13,11 +13,10 @@ spec:
     path: kubernetes/overlays/aws-prod
   destination:
     server: https://kubernetes.default.svc
-    namespace: miniflux
+    namespace: miniflux-prod
+  # Per ADR-004, production auto-sync is intentionally disabled so releases
+  # deploy to prod only after explicit manual sync following promotion approval.
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
