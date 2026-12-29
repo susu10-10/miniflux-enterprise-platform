@@ -32,7 +32,7 @@ flowchart TB
 | `kubernetes_version` | `string` | `"1.36"` | Standard-support EKS Kubernetes version (`1.35`, `1.36`, `1.37`). |
 | `vpc_id` | `string` | required | VPC ID from `modules/aws-network`. |
 | `private_subnet_ids` | `list(string)` | required | At least 2 distinct private subnet IDs across 2 AZs. |
-| `endpoint_public_access_cidrs` | `list(string)` | required | Operator `/32` CIDRs allowed to reach the public API endpoint (rejects `0.0.0.0/0`). |
+| `endpoint_public_access_cidrs` | `list(string)` | required | Operator `/32` or a narrow ISP CGNAT block (`/22` to `/32`) allowed to reach the public API endpoint (rejects `0.0.0.0/0`). |
 | `admin_principal_arn` | `string` | required | IAM user or role ARN granted `AmazonEKSClusterAdminPolicy` via access entry. |
 | `permissions_boundary_arn` | `string` | `null` | Permissions boundary ARN attached to all created IAM roles under `/miniflux/`. |
 | `node_instance_types` | `list(string)` | `["c7i-flex.large"]` | EC2 instance types for the general managed node group (`c7i-flex.large` is AWS Free Plan eligible: 2 vCPU, 4 GiB RAM, 29 max pods/node). |
@@ -42,6 +42,7 @@ flowchart TB
 | `log_retention_days` | `number` | `7` | Control-plane CloudWatch log retention in days (`1, 3, 5, 7, 14, 30`). |
 | `pod_identity_smoke_test_bucket_arn` | `string` | `null` | Optional S3 bucket ARN for `SEC-009` Pod Identity `s3:ListBucket` test (set in `dev` only). |
 | `kyverno_ecr_repository_arn` | `string` | `null` | Optional private ECR repo ARN granted read-only Pod Identity access for Kyverno `ImageValidatingPolicy`. |
+| `kms_key_administrators` | `list(string)` | `[]` | IAM ARNs that administer the cluster KMS key. Each env sets `/ci/gha-apply` and the admin user so the key policy doesn't change with whoever runs Terraform. Left empty, the upstream module falls back to the caller. |
 | `tags` | `map(string)` | required | Mandatory cost and ownership tags. |
 
 ## Outputs
