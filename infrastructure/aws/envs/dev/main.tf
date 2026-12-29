@@ -70,6 +70,8 @@ module "postgres" {
   vpc_id                     = module.network.vpc_id
   private_subnet_ids         = module.network.private_subnet_ids
   allowed_security_group_ids = [module.eks.node_security_group_id]
+  max_allocated_storage      = 0
+  backup_retention_period    = 1
   multi_az                   = false
   deletion_protection        = false
   skip_final_snapshot        = true
