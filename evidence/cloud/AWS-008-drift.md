@@ -25,5 +25,5 @@
   - All 12-digit account IDs in the issue body were redacted as `<REDACTED>`.
   - Removed the `DriftTest` tag right after verification and closed Issue #88.
 - **Analysis:** Drift detection caught the manual tag change in under 30 seconds using read-only `/ci/gha-plan`. It also surfaced a subtle real-world Terraform finding: the community EKS module's default KMS key admin policy uses `data.aws_caller_identity.current.arn`, so planning as `/ci/gha-plan` shows a diff against `/ci/gha-apply` on the KMS key policy.
-- **Remediation:** In a follow-up hardening pass, set `kms_key_administrators` explicitly to `/ci/gha-apply` in `modules/aws-eks` so read-only plans never show caller-identity diff noise on the KMS key policy.
+- **Remediation:** Outstanding: set `kms_key_administrators` explicitly to `/ci/gha-apply` in `modules/aws-eks` so read-only plans do not show caller-identity diff noise on the KMS key policy.
 - **Retest:** 2026-12-29 (verified live in run `52608580542` and Issue #88).
