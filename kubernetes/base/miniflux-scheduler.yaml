@@ -6,6 +6,7 @@ metadata:
     app.kubernetes.io/component: scheduler
   name: miniflux-scheduler
   annotations:
+    argocd.argoproj.io/sync-wave: "3"
     checkov.io/skip1: "CKV_K8S_8=Scheduler runs DISABLE_HTTP_SERVICE (see docs/security-exceptions.md)"
     checkov.io/skip2: "CKV_K8S_9=Scheduler runs DISABLE_HTTP_SERVICE (see docs/security-exceptions.md)"
 spec:
@@ -35,6 +36,8 @@ spec:
         env:
         - name: DISABLE_HTTP_SERVICE
           value: "1"
+        - name: CREATE_ADMIN
+          value: "1"
         - name: LOG_FORMAT
           value: json
         - name: DATABASE_URL
@@ -42,6 +45,16 @@ spec:
             secretKeyRef:
               name: miniflux-db
               key: DATABASE_URL
+        - name: ADMIN_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: username
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: miniflux-admin
+              key: password
         resources:
           requests:
             memory: "128Mi"
