@@ -5,9 +5,9 @@
 - **Hypothesis:** Running `promote.yml` updates only the target overlay's `kustomization.yaml` digest via an automated pull request, blocks `prod` behind the required reviewer and wait timer, and converges all three AWS overlays onto the exact same immutable digest.
 - **Environment:** Repository `susu10-10/miniflux-enterprise-platform` (`main`), GitHub Environments `staging` and `prod` (`wait_timer = 1` min, required reviewer `susu10-10`), signed image digest `sha256:36d2118a2e7993a9c87f3ef58105fb18061bcf3b45b7ed11a1d822cbbb698937`, date `2026-12-29`.
 - **Test:**
-  1. Triggered `.github/workflows/promote.yml` with `from_env=dev`, `to_env=staging` (run `52608590671`).
+  1. Triggered `.github/workflows/promote.yml` with `target_env=staging` (run `52608590671`).
   2. Reviewed and merged the resulting pull request (PR #87).
-  3. Triggered `.github/workflows/promote.yml` with `from_env=staging`, `to_env=prod` (run `52612071817`).
+  3. Triggered `.github/workflows/promote.yml` with `target_env=prod` (run `52612071817`).
   4. Confirmed run `52612071817` entered `status: waiting` on the `prod` environment gate, approved it, waited for the 1-minute timer and PR creation, and merged PR #91.
   5. Verified digest parity across `kubernetes/overlays/aws-{dev,staging,prod}/kustomization.yaml`.
 - **Expected Result:** Both promotions succeed with auditable PR history, the `prod` workflow pauses until manual approval and wait timer complete, and all three overlays pin the exact same `sha256` digest.
