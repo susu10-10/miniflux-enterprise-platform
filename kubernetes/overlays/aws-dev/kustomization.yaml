@@ -34,4 +34,4 @@ patches:
 images:
   - name: miniflux/miniflux
     newName: 716542960555.dkr.ecr.us-east-1.amazonaws.com/miniflux
-    digest: sha256:f9c5bd1b784cb632501f3b15d696e66fd1fbbcab7a707f970afdb9746d266c72
+    digest: sha256:36d2118a2e7993a9c87f3ef58105fb18061bcf3b45b7ed11a1d822cbbb698937
