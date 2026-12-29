@@ -56,7 +56,8 @@ resource "aws_db_parameter_group" "this" {
   })
 }
 
-# FinOps exceptions (docs/security-exceptions.md): AWS-managed encryption key ($0) and Performance Insights off in dev.
+# FinOps exceptions (docs/security-exceptions.md): AWS-managed encryption key ($0), Performance Insights off in dev, and 1-day backup retention in dev (AWS Free Plan max).
+# trivy:ignore:AVD-AWS-0077
 # trivy:ignore:AVD-AWS-0133
 resource "aws_db_instance" "this" {
   # checkov:skip=CKV_AWS_118:Enhanced Monitoring disabled in ephemeral dev to avoid CloudWatch metric costs (docs/security-exceptions.md)
