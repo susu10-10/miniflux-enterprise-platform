@@ -61,6 +61,11 @@ module "eks" {
   pod_identity_smoke_test_bucket_arn = var.pod_identity_smoke_test_bucket_arn
   kyverno_ecr_repository_arn         = data.aws_ecr_repository.miniflux.arn
   tags                               = module.tags.tags
+
+  kms_key_administrators = [
+    "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/ci/gha-apply",
+    "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:user/${var.admin_iam_user_name}",
+  ]
 }
 
 module "postgres" {
