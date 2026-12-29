@@ -62,7 +62,8 @@ jobs:
           cd "infrastructure/aws/envs/${TARGET_ENV}"
           terraform init -input=false -no-color
 
-          if [[ -z "$(terraform state list)" ]]; then
+          STATE_LIST="$(terraform state list)"
+          if [[ -z "${STATE_LIST}" ]]; then
             echo "State for aws/${TARGET_ENV} is empty (environment torn down); no drift to check."
             exit 0
           fi
@@ -91,10 +92,16 @@ jobs:
               printf '\n~~~\n'
             } > /tmp/drift-issue.md
 
-            gh issue create \
-              --title "drift(aws/${TARGET_ENV}): Terraform drift detected ($(date -u +%Y-%m-%d))" \
-              --label "aws,iac,ops" \
-              --body-file /tmp/drift-issue.md
+            ISSUE_TITLE="drift(aws/${TARGET_ENV}): Terraform drift detected"
+            EXISTING_ISSUE="$(gh issue list --state open --search "${ISSUE_TITLE} in:title" --json number --jq '.[0].number // empty')"
+            if [[ -n "${EXISTING_ISSUE}" ]]; then
+              gh issue comment "${EXISTING_ISSUE}" --body-file /tmp/drift-issue.md
+            else
+              gh issue create \
+                --title "${ISSUE_TITLE}" \
+                --label "aws,iac,ops" \
+                --body-file /tmp/drift-issue.md
+            fi
             exit 1
           fi
 
