@@ -1,0 +1,85 @@
+name: Nightly AWS Dev Destroy Safety Net
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tf-aws-dev-mutate
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: "1.15.8"
+
+jobs:
+  nightly-destroy:
+    name: Nightly Destroy (aws/dev)
+    runs-on: ubuntu-24.04
+    environment: dev-destroy
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials via GitHub OIDC (gha-apply)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-nightly-destroy-dev
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Destroy aws/dev if active
+        run: |
+          set -euo pipefail
+          cd infrastructure/aws/envs/dev
+          terraform init -input=false -no-color
+
+          STATE_LIST="$(terraform state list)"
+          if [[ -z "${STATE_LIST}" ]]; then
+            echo "aws/dev state is already empty; skipping destroy."
+            exit 0
+          fi
+
+          set +e
+          terraform plan -destroy -input=false -no-color -out=destroy.tfplan > /tmp/tf-destroy.txt 2>&1
+          PLAN_RC=$?
+          set -e
+
+          sed -E 's/[0-9]{12}/<REDACTED>/g' /tmp/tf-destroy.txt
+          if [[ "${PLAN_RC}" -ne 0 ]]; then
+            exit "${PLAN_RC}"
+          fi
+
+          terraform apply -input=false -no-color destroy.tfplan 2>&1 | sed -E 's/[0-9]{12}/<REDACTED>/g'
+          rm -f destroy.tfplan
+
+      - name: Verify zero billable leftovers after nightly destroy
+        run: |
+          set -euo pipefail
+          EKS_COUNT="$(aws eks list-clusters --query "length(clusters[?starts_with(@, 'miniflux-')])" --output text)"
+          RDS_COUNT="$(aws rds describe-db-instances --query "length(DBInstances[?starts_with(DBInstanceIdentifier, 'miniflux-')])" --output text)"
+          VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:Project,Values=miniflux-platform --query 'length(Volumes)' --output text)"
+          CSI_VOL_COUNT="$(aws ec2 describe-volumes --filters Name=tag:ebs.csi.aws.com/cluster,Values=true --query 'length(Volumes)' --output text)"
+          LB_COUNT="$(aws elbv2 describe-load-balancers --query "length(LoadBalancers[?starts_with(LoadBalancerName, 'miniflux-')])" --output text)"
+          NAT_COUNT="$(aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available Name=tag:Project,Values=miniflux-platform --query 'length(NatGateways)' --output text)"
+          EIP_COUNT="$(aws ec2 describe-addresses --filters Name=tag:Project,Values=miniflux-platform --query 'length(Addresses)' --output text)"
+          VPC_COUNT="$(aws ec2 describe-vpcs --filters Name=tag:Project,Values=miniflux-platform --query 'length(Vpcs)' --output text)"
+          echo "Post-destroy leftovers — EKS: ${EKS_COUNT}, RDS: ${RDS_COUNT}, EBS Vols: ${VOL_COUNT}, CSI Vols: ${CSI_VOL_COUNT}, LBs: ${LB_COUNT}, NAT GWs: ${NAT_COUNT}, EIPs: ${EIP_COUNT}, VPCs: ${VPC_COUNT}"
+          if [[ "${EKS_COUNT}" != "0" || "${RDS_COUNT}" != "0" || "${VOL_COUNT}" != "0" || "${CSI_VOL_COUNT}" != "0" || "${LB_COUNT}" != "0" || "${NAT_COUNT}" != "0" || "${EIP_COUNT}" != "0" || "${VPC_COUNT}" != "0" ]]; then
+            echo "::error::Non-zero leftovers detected after nightly destroy!"
+            exit 1
+          fi
