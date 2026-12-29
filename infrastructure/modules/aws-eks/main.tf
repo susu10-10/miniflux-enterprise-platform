@@ -107,6 +107,11 @@ module "eks" {
   enable_kms_key_rotation         = true
   kms_key_deletion_window_in_days = 7
 
+  # Why: left empty, the module makes whoever runs Terraform the only key admin,
+  # so every plan as /ci/gha-plan shows a key-policy diff and a local apply flips
+  # the admin away from /ci/gha-apply (AWS-008, issue #88). A fixed list is stable.
+  kms_key_administrators = var.kms_key_administrators
+
   # Control-plane logs: api, audit, authenticator with short FinOps retention.
   enabled_log_types                      = ["api", "audit", "authenticator"]
   create_cloudwatch_log_group            = true

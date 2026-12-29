@@ -67,6 +67,12 @@ variable "admin_principal_arn" {
   }
 }
 
+variable "kms_key_administrators" {
+  description = "IAM principal ARNs that administer the cluster KMS key. Empty falls back to the caller, which makes the key policy change with whoever runs Terraform."
+  type        = list(string)
+  default     = []
+}
+
 variable "permissions_boundary_arn" {
   description = "IAM permissions boundary ARN attached to all EKS cluster, node, and Pod Identity IAM roles under /miniflux/."
   type        = string
