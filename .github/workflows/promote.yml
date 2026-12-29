@@ -28,9 +28,17 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - name: Guard main branch dispatch
+        run: |
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::promote.yml must be dispatched from main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - name: Copy pinned signed digest and open promotion PR
@@ -52,6 +60,12 @@ jobs:
 
           SOURCE_FILE="kubernetes/overlays/aws-${SOURCE_ENV}/kustomization.yaml"
           TARGET_FILE="kubernetes/overlays/aws-${TARGET_ENV}/kustomization.yaml"
+          for req in "${SOURCE_FILE}" "${TARGET_FILE}"; do
+            if [[ ! -f "${req}" ]]; then
+              echo "::error::Required overlay file not found: ${req}"
+              exit 1
+            fi
+          done
           PROMOTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
           export SOURCE_FILE TARGET_FILE
