@@ -62,3 +62,16 @@ module "eks" {
   kyverno_ecr_repository_arn         = data.aws_ecr_repository.miniflux.arn
   tags                               = module.tags.tags
 }
+
+module "postgres" {
+  source = "../../../modules/aws-postgres"
+
+  name_prefix                = "miniflux-${var.env}"
+  vpc_id                     = module.network.vpc_id
+  private_subnet_ids         = module.network.private_subnet_ids
+  allowed_security_group_ids = [module.eks.node_security_group_id]
+  multi_az                   = false
+  deletion_protection        = false
+  skip_final_snapshot        = true
+  tags                       = module.tags.tags
+}

@@ -62,3 +62,43 @@ output "kyverno_ecr_read_role_arn" {
   description = "Pod Identity IAM role ARN for Kyverno read-only ECR signature verification."
   value       = module.eks.kyverno_ecr_read_role_arn
 }
+
+output "db_instance_id" {
+  description = "RDS PostgreSQL instance identifier."
+  value       = module.postgres.db_instance_id
+}
+
+output "db_endpoint" {
+  description = "RDS PostgreSQL endpoint (host:port)."
+  value       = module.postgres.db_endpoint
+}
+
+output "db_address" {
+  description = "RDS PostgreSQL hostname."
+  value       = module.postgres.db_address
+}
+
+output "db_port" {
+  description = "RDS PostgreSQL port."
+  value       = module.postgres.db_port
+}
+
+output "db_name" {
+  description = "RDS PostgreSQL database name."
+  value       = module.postgres.db_name
+}
+
+output "db_master_user_secret_arn" {
+  description = "ARN of the RDS-managed Secrets Manager secret (zero password in Terraform state)."
+  value       = module.postgres.db_master_user_secret_arn
+}
+
+output "db_security_group_id" {
+  description = "RDS PostgreSQL security group ID."
+  value       = module.postgres.db_security_group_id
+}
+
+output "eso_secrets_read_role_arn" {
+  description = "Pod Identity IAM role ARN bound to external-secrets/external-secrets for reading the RDS secret."
+  value       = aws_iam_role.eso_secrets_read.arn
+}
