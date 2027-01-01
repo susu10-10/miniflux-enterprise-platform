@@ -126,6 +126,6 @@ Run only the checks that apply to installed tools and populated directories:
 | --- | --- |
 | Daily coding in VS Code / WSL | GitHub Copilot (Student) first |
 | Multi-file changes, debugging in the repo | Antigravity (WSL/Gemini Pro) |
-| Design reviews, ADR critique, gate marking, mock interviews | Claude (deep model) |
+| Design reviews, ADR critique, gate marking, mock interviews | A deep-reasoning model |
 | Second opinion, research | Gemini |
-| Learning a new service from official docs | NotebookLM or learning mode in Claude |
+| Learning a new service from official docs | NotebookLM or an AI tutor mode |
